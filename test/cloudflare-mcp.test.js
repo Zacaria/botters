@@ -80,8 +80,12 @@ test('workerd OAuth/MCP: browser consent, S256, single-use code, grant state, re
   }
   const ninth=await rpc({jsonrpc:'2.0',id:110,method:'tools/call',params:{name:'get_state',arguments:{}}},{'mcp-session-id':opened[8]})
   assert.equal(ninth.status,200); assert.ok(JSON.parse(ninth.body.result.content[0].text).edits)
-  const first=await rpc({jsonrpc:'2.0',id:111,method:'tools/list'},{'mcp-session-id':opened[0]})
-  assert.equal(first.status,404); assert.match(first.body.error.message,/Session ended/)
+  // A client that keeps the evicted id (Claude's match card) gets the session back under the same id, with the grant's match state.
+  const first=await rpc({jsonrpc:'2.0',id:111,method:'tools/call',params:{name:'get_state',arguments:{}}},{'mcp-session-id':opened[0]})
+  assert.equal(first.status,200,JSON.stringify(first.body)); assert.ok(JSON.parse(first.body.result.content[0].text).edits)
+  assert.equal((await rpc({jsonrpc:'2.0',id:112,method:'tools/list'},{'mcp-session-id':opened[0]})).status,200)
+  assert.equal((await browser.call('POST','/mcp',{jsonrpc:'2.0',id:113,method:'tools/list'},{accept:headers.accept,'mcp-session-id':opened[0]})).status,401)
+  assert.equal((await browser.call('GET','/mcp',undefined,{...headers,'mcp-session-id':'never-opened'})).status,404)
   sid=opened[8]
   const observed=await rpc({jsonrpc:'2.0',id:51,method:'tools/call',params:{name:'wait_for_event',arguments:{timeout_s:1}}},{'mcp-session-id':sid})
   const originalEvents=JSON.parse(observed.body.result.content[0].text).events
@@ -98,9 +102,9 @@ test('workerd OAuth/MCP: browser consent, S256, single-use code, grant state, re
   const access=await db.prepare('SELECT value FROM game_records WHERE key=?').bind('oauth:token:'+createHash('sha256').update(tokens.access_token).digest('hex')).first()
   const grantId=JSON.parse(access.value).grantId
   await mf.unsafeEvictDurableObject('botters-local','AgentGateway',{name:grantId})
-  assert.equal((await rpc({jsonrpc:'2.0',id:52,method:'tools/list'},{'mcp-session-id':sid})).status,404)
-  const resumed=await rpc({jsonrpc:'2.0',id:53,method:'initialize',params:{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'resumed',version:'1'}}})
-  const resumedSid=resumed.headers.get('mcp-session-id')
+  // The Durable Object restarted and lost every session: the old id keeps working.
+  const resumedSid=sid
+  assert.equal((await rpc({jsonrpc:'2.0',id:52,method:'tools/list'},{'mcp-session-id':sid})).status,200)
   const afterEviction=await rpc({jsonrpc:'2.0',id:54,method:'tools/call',params:{name:'set_gambits',arguments:{gambits:[{if:'always',then:'hold'}],why:'restored match state'}}},{'mcp-session-id':resumedSid})
   assert.equal(JSON.parse(afterEviction.body.result.content[0].text).ok,true)
   const freshEvents=await rpc({jsonrpc:'2.0',id:55,method:'tools/call',params:{name:'wait_for_event',arguments:{timeout_s:1}}},{'mcp-session-id':resumedSid})
