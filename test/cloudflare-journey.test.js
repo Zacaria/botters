@@ -77,8 +77,12 @@ test('workerd: verified accounts, unique live ticket, consent, two-player room a
   assert.equal(usage.results.length, 1)
   assert.equal(usage.results[0].expires, 0)
   const usageRecord = JSON.parse(usage.results[0].value)
-  assert.deepEqual(Object.keys(usageRecord).sort(), ['agent', 'at', 'online'])
+  assert.deepEqual(Object.keys(usageRecord).sort(), ['accounts', 'agent', 'at', 'online'])
   assert.equal(usageRecord.online, true)
+  // Two distinct daily pseudonyms, never the account ids themselves.
+  const ids = (await db.prepare('SELECT id FROM "user"').all()).results.map(r => r.id)
+  assert.equal(new Set(usageRecord.accounts).size, 2)
+  for (const id of ids) assert.ok(!usage.results[0].value.includes(id))
   assert.equal(usageRecord.agent, true)
   const ratings = await db.prepare("SELECT value FROM game_records WHERE key LIKE 'verified:elo:%'").all()
   assert.deepEqual(ratings.results.map(r => JSON.parse(r.value).games), [1,1])

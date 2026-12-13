@@ -6,4 +6,4 @@ The Worker serves `https://play.botters.havesomecode.io`, including `/mcp`. `wra
 
 For local verification, run `npm install`, `npm run check`, `npm test`, `npm run build:worker` and `npx wrangler deploy --dry-run --outdir .cache/release`. When explicitly authorized, apply migrations with `npx wrangler d1 migrations apply botters-play --remote` and deploy with `npx wrangler deploy`.
 
-`npm run usage` reads from remote D1 and prints counts only; run it only with authorization to access production data. Match usage records contain no player identifiers. Returning-player counts use retained authentication session timestamps, so expired or deleted sessions can make historical counts incomplete.
+`npm run usage` reads from remote D1 and prints counts only; run it only with authorization to access production data. Match usage records hold only a per-day account pseudonym (see `docs/metrics.md`, which also has the daily visits and PLAY NOW query). Returning-player counts use retained authentication session timestamps, so expired or deleted sessions can make historical counts incomplete.

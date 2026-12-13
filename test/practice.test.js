@@ -34,6 +34,7 @@ test('signed-out visitor plays a browser-only practice match', { timeout: 30000 
       res.setHeader('content-type', 'application/json')
       return res.end(JSON.stringify(path === '/account' ? { required: true, origin: `http://127.0.0.1:${server.address().port}`, user: null } : { accountRequired: true }))
     }
+    if (path === '/practice' && req.method === 'POST') { res.setHeader('content-type', 'application/json'); return res.end('{"ok":true}') }
     const files = { '/': 'index.html', '/sim.js': 'sim.js', '/wire.js': 'wire.js', '/browser-live.js': 'browser-live.js' }
     if (!files[path]) { res.statusCode = 404; return res.end() }
     res.setHeader('content-type', path === '/' ? 'text/html' : 'text/javascript')
@@ -43,7 +44,7 @@ test('signed-out visitor plays a browser-only practice match', { timeout: 30000 
   const browser = await chromium.launch({ executablePath: process.env.BOTTERS_BROWSER || '/usr/bin/brave-browser', args: ['--no-sandbox', '--disable-dev-shm-usage'] })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [], posts = []
-  page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.method() === 'POST') posts.push(r.url()) })
+  page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.method() === 'POST') posts.push([new URL(r.url()).pathname, r.postData() ?? null]) })
   await page.goto(`http://127.0.0.1:${server.address().port}`)
   await expect(page.locator('#practice')).toBeVisible(); await page.locator('#practice').click()
   await expect(page.locator('#hud')).toContainText('battalions'); await expect(page.locator('#guidePanel')).toBeVisible()
@@ -57,5 +58,6 @@ test('signed-out visitor plays a browser-only practice match', { timeout: 30000 
   await page.locator('#again').click(); await expect(page.locator('#surrender')).toBeVisible()
   page.once('dialog', d => d.accept()); await page.locator('#surrender').click(); await expect(page.locator('#menu')).toBeVisible()
   await page.locator('#menu').click(); await expect(page.locator('#start')).toBeVisible(); await expect(page.locator('#googleLogin')).toBeFocused()
-  assert.deepEqual(posts, []); assert.deepEqual(errors, [])
+  // The match stays in the browser: the only request is an empty "a match started" count, once per match.
+  assert.deepEqual(posts, [['/practice', null], ['/practice', null]]); assert.deepEqual(errors, [])
 })

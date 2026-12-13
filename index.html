@@ -686,6 +686,8 @@ function startPractice() {
   resetJournal(); $('sayTo').value = 'opponent'; $('game').classList.remove('camp-right'); $('big').innerHTML = ''; $('calls').innerHTML = ''; $('toast').textContent = ''; $('connection').hidden = true
   liveView = createLiveView(); practice = createPractice({ seed: (Math.random() * 2 ** 32) >>> 0 })
   show('game'); fit(); stopEditing(); practice.start(receive)
+  // Counts the started match for the day's total; nothing identifies the player.
+  fetch('/practice', { method: 'POST', keepalive: true }).catch(() => {})
 }
 $('practice').onclick = startPractice
 function receive(msg) {
