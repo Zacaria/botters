@@ -19,6 +19,15 @@ test('homepage introduces Botters and exposes policy links before JavaScript run
   assert.match(await source('guide.html'), /href="\/terms"/)
 })
 
+test('game page loads the feedback button and the Worker policy allows it, mailto stays', async () => {
+  const html = await source('index.html'), worker = await source('cloudflare/worker.js')
+  assert.match(html, /<script src="https:\/\/havesome-feedback\.havesomecode\.io\/widget\.js" data-project="botters"[^>]* defer><\/script>/)
+  assert.match(html, /href="mailto:z@havesomecode\.io"/)
+  assert.match(worker, /script-src [^;]*https:\/\/havesome-feedback\.havesomecode\.io/)
+  assert.match(worker, /frame-src https:\/\/havesome-feedback\.havesomecode\.io/)
+  assert.match(await source('privacy.html'), /HaveSome Feedback/)
+})
+
 test('guide adds Botters to Claude in one click and the lobby leads there', async () => {
   const guide = await source('guide.html')
   const href = guide.match(/id="claude-link"[^>]*href="([^"]+)"/)[1].replaceAll('&amp;', '&')
