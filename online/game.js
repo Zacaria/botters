@@ -144,7 +144,6 @@ export class OnlineGame {
           if (s) s.history = [{ matchId: m.id, ...m.report[p.side], vs: opponent(m, p.side).name, reason: m.s.ended.reason }, ...s.history].slice(0, 10)
         }
         m.finishedAt = now
-        if (this.requireAccount) await tx.set(`usage:${token()}`, { at: now, online: m.players.filter(p => p.accountId).length > 1, agent: m.players.some(p => p.withAgent) }, 0)
       }
       const loadMatch = async id => {
         if (!id) return null
@@ -201,6 +200,11 @@ export class OnlineGame {
           if (opening) { const input = { gambits: canonicalRules(opening) }, before = structuredClone(m.s.gambits[side]); applyInput(m.s, side, input); await appendLog(m, { tick: 0, side, role: e ? 'human' : 'house', input }); p.edits.push({ t: 0, who: e ? 'you' : 'house', why: 'opening gambits', change: changes(before, m.s.gambits[side]) }) }
           if (e) { e.s.match = m.id; e.s.side = side; e.s.queued = null; e.s.starts = [...(e.s.starts || []).filter(t => now - t < START_WINDOW), now] }
           emit(m, p, `${waitingForAgent ? 'waiting for your agent' : `match starts in ${req.planning}s`}. Your home planet is at (${Math.round(m.s.planets[side].x)},${Math.round(m.s.planets[side].y)}). You start with three battalions.`)
+        }
+        // One usage record per started match. `accounts` holds a pseudonym per account that changes every UTC day: it counts distinct players of the day and links no two days.
+        if (this.requireAccount) {
+          const day = new Date(now).toISOString().slice(0, 10), accounts = m.players.filter(p => p.accountId)
+          await tx.set(`usage:${m.id}`, { at: now, online: accounts.length > 1, agent: m.players.some(p => p.withAgent), accounts: accounts.map(p => hash(`${day}:${p.accountId}`)) }, 0)
         }
         await tx.set(`match:${m.id}`, m)
         return m

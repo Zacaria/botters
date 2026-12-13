@@ -1,5 +1,5 @@
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 export const ORIGIN = 'http://localhost:8787'
 export async function runtime(options = {}) {
   const { bindings = {}, burst = { limit: 100000, period: 60 }, ...runtimeOptions } = options
@@ -29,8 +29,10 @@ export async function runtime(options = {}) {
     }
   }
   const db = await mf.getD1Database('DB')
-  const schema = await readFile('cloudflare/migrations/0001_initial.sql', 'utf8')
-  await db.batch(schema.split(';').filter(s => s.trim()).map(s => db.prepare(s)))
+  for (const file of (await readdir('cloudflare/migrations')).filter(f => f.endsWith('.sql')).sort()) {
+    const schema = (await readFile(`cloudflare/migrations/${file}`, 'utf8')).replace(/^--.*$/gm, '')
+    await db.batch(schema.split(';').filter(s => s.trim()).map(s => db.prepare(s)))
+  }
   return { mf, db, mail }
 }
 export function client(mf) {

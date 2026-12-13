@@ -4,6 +4,7 @@ import { hash, clientAddress } from './authority.js'
 import { gameTransport } from './game-transport.js'
 import { oauthRoute, oauthHTTP, authenticate } from './oauth.js'
 import { rangeResponse } from './media.js'
+import { countDaily, isVisit } from './daily-counts.js'
 export { MatchRoom } from './match-room.js'
 export { AgentGateway } from './agent-gateway.js'
 
@@ -17,9 +18,11 @@ async function dispatch(request,env) {
   if (!publicProtocol(url.pathname) && request.headers.has('origin') && request.headers.get('origin') !== env.SITE_URL) return json({ error:'Use Botters from its own site.' },403)
   const bearer = url.pathname === '/mcp' && /^Bearer ([A-Za-z0-9_-]{32})$/.exec(request.headers.get('authorization') || '')?.[1], id = bearer && hash(bearer)
   // Refuse excess requests before database work, using accepted agent credentials or the sender address.
-  if (env.BURST && (gamePaths.has(url.pathname) || url.pathname === '/mcp' || url.pathname.startsWith('/api/auth/'))) {
+  if (env.BURST && (gamePaths.has(url.pathname) || url.pathname === '/mcp' || url.pathname === '/practice' || url.pathname.startsWith('/api/auth/'))) {
     if (!(await env.BURST.limit({ key: accepted.get(id) > Date.now() ? `agent:${id}` : clientAddress(request) })).success) return json({ error:'Too many requests. Slow down and retry.' },429,{ 'retry-after':'10' })
   }
+  // PLAY NOW runs in the browser; it only reports that a match started, so the day's count includes it.
+  if (url.pathname === '/practice' && request.method === 'POST') { await countDaily(env.DB,'practice'); return json({ ok:true }) }
   if (url.pathname.startsWith('/api/auth/')) {
     const headers = new Headers(request.headers)
     headers.set('x-botters-client-ip',request.headers.get('cf-connecting-ip') || 'local')
@@ -39,7 +42,7 @@ async function dispatch(request,env) {
   return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found',{status:404})
 }
 export default {
-  async fetch(request,env) {
+  async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname, protocol = publicProtocol(path)
     if (request.method === 'OPTIONS' && protocol) return new Response(null,{status:204,headers:cors})
     let response
@@ -49,6 +52,8 @@ export default {
       if (oauthRoute(path)) response = json({error:!e.status || e.status >= 500 ? 'server_error' : e.status === 429 ? 'temporarily_unavailable' : e.code || (path === '/token' ? 'invalid_grant' : 'invalid_request'),error_description:e.status ? e.message : 'Authorization service unavailable.'},e.status || 503,e.status === 429 ? {'retry-after':String(600-Math.floor(Date.now()/1000)%600)} : {})
       else response = failure(e)
     }
+    // Counted after the page is served; a counter failure never reaches the visitor.
+    if (response.ok && isVisit(request,path)) ctx?.waitUntil(countDaily(env.DB,'visit').catch(() => {}))
     if (!protocol && response.status !== 101) {
       const headers = new Headers(response.headers)
       headers.set('referrer-policy', 'no-referrer')
