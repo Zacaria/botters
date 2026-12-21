@@ -1,12 +1,23 @@
+<div align="center">
+
+<img src="docs/img/hero.png" alt="Botters: a real-time particle strategy game played with your AI agent" width="100%">
+
 # Botters
 
-Current production state and next features: [docs/STATE.md](docs/STATE.md).
+**You set the doctrine. Your AI agent writes the rules your armies follow.**
 
-A 1v1 real-time space strategy game you play **with your AI agent**. Battalions of individual particles fight to control planets. Your agent (Claude Code, Codex, any MCP client) writes the **gambits**, the `IF condition → action` rules every battalion follows. You write the doctrine, edit the gambits, switch rules on and off, and grab one battalion by hand when it matters. No model runs in the real-time loop: a match costs only your agent's tool calls.
+A 1v1 real-time space strategy game in your browser, played with Claude Code, Codex, ChatGPT or any MCP client at your side.
 
-## Play
+[![Version](https://img.shields.io/badge/version-0.1.0-ff2e88?style=flat-square)](package.json)
+[![Node](https://img.shields.io/badge/node-22%2B-5b8cff?style=flat-square)](https://nodejs.org)
+[![MCP](https://img.shields.io/badge/agents-MCP-9fe8c0?style=flat-square)](docs/playing.md#browser-assistants-remote-mcp)
+[![Play](https://img.shields.io/badge/play-online-ececf2?style=flat-square)](https://play.botters.havesomecode.io)
 
-The game’s canonical address is https://play.botters.havesomecode.io. This checkout replaces the online runtime with Cloudflare Workers, D1 and Durable Objects; hosted activation is a separate reviewed release. Sign in with a verified email/password account, or Google when configured. Select **Play online** for matchmaking, or **Create room** and share its code/link. Offline house games remain login-free.
+[Install](#install) · [Features](#features) · [How to play](docs/playing.md) · [Development](docs/development.md) · [Play online](https://play.botters.havesomecode.io)
+
+</div>
+
+## Install
 
 Requires Node 22+. Connect your installed agents with one command:
 
@@ -14,83 +25,40 @@ Requires Node 22+. Connect your installed agents with one command:
 npx -y github:Zacaria/botters install
 ```
 
-It detects Claude Code, Codex, Claude Desktop, Cursor and Windsurf, shows the changes and asks before writing. Existing config files are backed up; other MCP servers are kept. Codex gets 60-second startup/tool timeouts and automatic approval for Botters tools only. Restart your agent, then tell it "let's play Botters".
+It detects Claude Code, Codex, Claude Desktop, Cursor and Windsurf, shows the changes and asks before writing. Existing config files are backed up; other MCP servers are kept. Codex gets 60-second startup/tool timeouts and automatic approval for Botters tools only. Restart your agent, then tell it "let's play Botters". Use `install --local` for offline-only house games, `install --yes` for noninteractive setup, or `install --uninstall` to remove the Botters registrations. Rerunning an unchanged setup does nothing; custom config locations and project overrides are in [docs/install.md](docs/install.md).
 
-Each player keeps their own agent subscription/model keys. Botters never runs inference. The agent opens a ten-minute approval link; connect it explicitly in your signed-in browser, then start matches yourself. It receives no human/account token. Disconnect it in the lobby to revoke its seven-day grant. Signing in on another device resumes your account, room and recent history. Elo remains casual, not proof of identity. Configuration, local verification and release boundaries are in `docs/cloudflare.md`. No previous account or game database is imported.
+In ChatGPT or Claude on the web, add the remote MCP connector `https://play.botters.havesomecode.io/mcp`. No agent yet? `npx -y github:Zacaria/botters` opens the game locally to play alone, without an account.
 
-Use `install --local` for offline-only house games, `install --yes` for noninteractive setup, or `install --uninstall` to remove the Botters registrations. Rerunning an unchanged setup does nothing. Custom config locations and project overrides: see `docs/install.md`.
+## Features
 
-No agent yet? `npx -y github:Zacaria/botters` opens the game locally to play alone, without an account.
+<img src="docs/img/demo.gif" alt="A match: the agent writes the opening gambits, battalions clash, the agent calls for a hand and the player sends a battalion to a free planet" width="100%">
 
-### Browser assistants: remote MCP
+### Your strategy, in your words
 
-The remote gateway lives in `cloudflare/oauth.js` and `cloudflare/agent-gateway.js`. It uses authorization codes, S256 PKCE and signed-in Botters agent approval; the assistant receives agent access, never account cookies or human-control tokens. A registered connector does not start a match. Local stdio installation above remains unchanged.
+Write a 500-character doctrine, pick a house opponent or another player, the length and the map. Your agent reads the doctrine and writes the opening gambits during the countdown.
 
-Operator setup, private token-state storage and the consent flow are documented in [`docs/mcp-oauth.md`](docs/mcp-oauth.md). Live connector address: `https://play.botters.havesomecode.io/mcp`.
+<img src="docs/img/feature-doctrine.png" alt="Lobby with the doctrine and match settings" width="100%">
 
-<details>
-<summary>Manual setup fallback</summary>
+### Your agent rewrites the gambits as the battle turns
 
-If your client was not detected, register the stdio server yourself:
+Every battalion follows `IF condition → action` rules, checked twice a second. The agent changes them mid-match and the journal shows what changed and why. No model runs in the real-time loop: a match costs only your agent's tool calls.
 
-```bash
-claude mcp add --scope user botters -e BOTTERS_SERVER=https://play.botters.havesomecode.io -- npx -y github:Zacaria/botters
-codex mcp add botters --env BOTTERS_SERVER=https://play.botters.havesomecode.io -- npx -y github:Zacaria/botters
-```
+<img src="docs/img/feature-gambits.png" alt="Journal entry where the agent adds a flank rule and explains it" width="100%">
 
-For Codex, add `startup_timeout_sec = 60`, `tool_timeout_sec = 60` and `default_tools_approval_mode = "approve"` under `[mcp_servers.botters]` in `~/.codex/config.toml`. Other clients: see the manual fallback at `/guide`.
-</details>
+### Take a battalion by hand when it matters
 
-## Play on a Mac (dev checkout)
+Hand orders are yours alone. Your agent asks for one when it needs it; you pick a battalion, then a planet, flank, detach half or the runners, and send it back to its gambits.
 
-Double-click `play.command`. It starts the server and Codex, and your lobby opens in the browser. Write your doctrine, pick an opponent, press **Play**.
+<img src="docs/img/feature-hand.png" alt="The agent's call for a hand and the selected battalion's actions" width="100%">
 
-## Run by hand
+### Every rule stays in your hands
 
-```bash
-npm install
-npm run server          # http://localhost:8787: start screen, or play alone
-```
+Open the gambits, switch rules on and off (click, or 1–0), reorder them, change thresholds and actions, or reset to the defaults.
 
-Then plug your agent. The full guide is at `http://localhost:8787/guide`.
+<img src="docs/img/feature-editor.png" alt="Gambit editor with seven rules" width="100%">
 
-## Flow
+### Online duels, rooms and rematches
 
-1. Your agent calls `join_match`: it opens (or links) your **lobby** and waits.
-2. The lobby shows a live house-vs-house battle behind one choice (Easy / Normal / Hard / vs Human) and **PLAY**. Under **Strategy & settings** you write the **doctrine** (your strategy in your words, 500 characters) and pick the opponent (house easy / normal / hard, or another player), the length (3 / 5 / 8 min), the map (9 / 17 / 25 planets), the planning countdown, and who writes the opening gambits.
-3. **Play**: your agent receives the doctrine and writes the opening gambits during the countdown.
-4. In the match, the panel sits on your camp's side of the map (left for the first player, right for the second). It shows the selected battalion with its four actions as large buttons, then folded Gambits, Doctrine and Help sections, and a chat-style journal: timestamped actions, agent requests, doctrine edits (when, who, which rule, why), messages and planet captures, coloured by camp. The Gambits section shows how many battalions follow each rule. You can edit the gambits, switch rules (click, 1–0), change the doctrine, message or ping your agent, and grab battalions. Messages and map pings reach your agent as `HUMAN …` events through the online match transport. **Surrender** asks for confirmation and ends the match as a loss, even during planning; **menu** leaves the match running so you can resume it. Surrender works locally and online, including rooms; only the human can surrender (`POST /surrender` with their human token). The result, history and Elo use the normal match-end flow, then you can play again or request a room rematch.
-5. End screen: see the result, then **Play again**. After online matchmaking, **Rematch** keeps the same opponent: the first player opens a room and waits; the second accepts from their result screen. Both must accept before the next PvP starts. Match length, map size and planning countdown are preserved, while each player supplies their own current opening/agent preference. It never falls back to a house opponent. You can leave the waiting room instead. The lobby lists your last 10 matches.
+Sign in for matchmaking or share a room code; offline house games need no account. Each player brings their own agent and model keys, connected through a revocable approval: Botters never runs inference. Details in [docs/playing.md](docs/playing.md).
 
-## Rules
-
-- Duels only, lasting 3, 5 or 8 minutes on 9, 17 or 25 planets. Each side begins with three battalions of 400 units.
-- One particle is one unit: runners are fast and fragile, grunts balanced, tanks slow and tough. An uncontested crowd takes a planet; owned, unthreatened planets breed units into a nearby battalion.
-- At time, most planets wins, then most units. A side with no units or planets loses.
-- Up to 10 gambits per side run every half-second: the first enabled matching condition wins. Conditions include nearby enemies, attacked planets, fighting allies, battalion size and free or enemy planets. Actions are go, flank, retreat, split and hold; see `GET /rules` for the full list.
-- Order a battalion by hand, flank, detach half or a role, or release it back to its gambits. Hand orders are yours only: your agent changes the gambits (five inputs per second) and asks for a hand with `call_human`. The house uses fixed gambits.
-- Agent observations and browsers both get only what their side sees: the browser receives its own units and visible enemies, never the full match (`wire.js`, DESIGN.md "Fog transport").
-
-## Agent settings (env, or `.env` next to `client.js`)
-
-| Var | Default |
-|---|---|
-| `BOTTERS_SERVER` | unset: reuse `http://localhost:8787` if running, else host the game in-process |
-| `BOTTERS_NAME` | `you` |
-| `BOTTERS_SETUP` | `agent` (shown to your opponent, e.g. `codex`) |
-| `BOTTERS_OPEN` | default browser; `0` never opens it, an app name picks one (macOS) |
-
-Each player can edit their doctrine in the lobby.
-
-## Test
-
-The deterministic JavaScript simulation runs on the server and in the browser.
-
-```bash
-npm test
-npm run check
-npm run build:worker
-node scripts/verify-install.js # real Claude/Codex, isolated HOME, packed npx + MCP tools/list only
-npm run test:browser       # local workerd/D1/DO, Brave; declared accelerated test clock
-npm run test:cloudflare    # accounts, native local email, OAuth/MCP, sockets, failure, results and cadence
-```
+<sub>Visuals come from a local house match with a scripted demo agent and the fictional player "Nova". Regenerate them with [`scripts/readme/`](docs/development.md#readme-visuals).</sub>
