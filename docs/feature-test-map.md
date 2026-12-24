@@ -1,0 +1,6 @@
+# Feature-to-test map
+
+| Feature | Coverage | Limit |
+| --- | --- | --- |
+| In-match map and feedback prompt clearance | `BOTTERS_BROWSER=/usr/bin/chromium node --test test/feedback-layout.test.js` runs guest practice at 390×844 and 1280×800 with A/C bubble and B expanded-launcher geometry, scrolls game controls and sends a map order. `e2e/narrow-map-layout.spec.js` exercises local match layout and orders before and after reload. | Feedback is a local geometry fixture, not the hosted widget or its form; update it if the hosted widget geometry changes. |
+| Guest practice gameplay | `test/practice.test.js` exercises local practice frames, orders, surrender and browser restart. | Does not exercise a hosted feedback submission. |

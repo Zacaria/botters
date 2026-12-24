@@ -44,6 +44,8 @@ test('signed-out visitor plays a browser-only practice match', { timeout: 30000 
   const browser = await chromium.launch({ executablePath: process.env.BOTTERS_BROWSER || '/usr/bin/brave-browser', args: ['--no-sandbox', '--disable-dev-shm-usage'] })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [], posts = []
+  // Practice does not exercise the widget; keep the hosted service out of this test.
+  await page.route('https://havesome-feedback.havesomecode.io/**', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
   page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.method() === 'POST') posts.push([new URL(r.url()).pathname, r.postData() ?? null]) })
   await page.goto(`http://127.0.0.1:${server.address().port}`)
   await expect(page.locator('#practice')).toBeVisible(); await page.locator('#practice').click()
