@@ -58,7 +58,7 @@ test('public policy documents have real content, navigation and no JavaScript de
     assert.doesNotMatch(html, /TODO|lorem ipsum|example\.com/i)
   }
   const privacy = await source('privacy.html')
-  for (const term of ['Google', 'Cloudflare', 'local storage', 'retention', 'CNIL', 'feedback widget', 'without an identifier']) assert.ok(privacy.includes(term), `Missing privacy disclosure: ${term}`)
+  for (const term of ['Google', 'Cloudflare', 'local storage', 'retention', 'CNIL', 'feedback widget', 'daily totals', 'without an identifier']) assert.ok(privacy.includes(term), `Missing privacy disclosure: ${term}`)
 })
 
 test('deployment and local servers expose policies, and the offline package includes them', async () => {
