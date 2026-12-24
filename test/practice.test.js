@@ -44,7 +44,9 @@ test('signed-out visitor plays a browser-only practice match', { timeout: 30000 
   const browser = await chromium.launch({ executablePath: process.env.BOTTERS_BROWSER || '/usr/bin/brave-browser', args: ['--no-sandbox', '--disable-dev-shm-usage'] })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [], posts = []
-  page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.method() === 'POST') posts.push([new URL(r.url()).pathname, r.postData() ?? null]) })
+  // Keep the widget visible, but never send local test telemetry to its hosted service.
+  await page.route('https://havesome-feedback.havesomecode.io/v1/usage', route => route.fulfill({ status: 204 }))
+  page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.method() === 'POST' && new URL(r.url()).origin === `http://127.0.0.1:${server.address().port}`) posts.push([new URL(r.url()).pathname, r.postData() ?? null]) })
   await page.goto(`http://127.0.0.1:${server.address().port}`)
   await expect(page.locator('#practice')).toBeVisible(); await page.locator('#practice').click()
   await expect(page.locator('#hud')).toContainText('battalions'); await expect(page.locator('#guidePanel')).toBeVisible()
