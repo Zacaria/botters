@@ -68,7 +68,7 @@ export default {
       const headers = new Headers(response.headers)
       headers.set('referrer-policy', 'no-referrer')
       headers.set('x-content-type-options', 'nosniff')
-      if (!headers.has('content-security-policy')) headers.set('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://play.botters.havesomecode.io wss://play.botters.havesomecode.io; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+      if (!headers.has('content-security-policy')) headers.set('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://play.botters.havesomecode.io wss://play.botters.havesomecode.io https://havesome-feedback.havesomecode.io; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
       return new Response(response.body, {status: response.status, statusText: response.statusText, headers})
     }
     if (!protocol) return response
