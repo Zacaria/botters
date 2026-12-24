@@ -11,7 +11,8 @@ test('hosted pages allow only the feedback origin in addition to existing connec
   const directives = Object.fromEntries(policy.split(';').map(d => d.trim().split(/\s+/)).map(([key, ...values]) => [key, values]))
   assert.deepEqual(directives, {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"],
+    'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", 'https://havesome-feedback.havesomecode.io'],
+    'frame-src': ['https://havesome-feedback.havesomecode.io'],
     'style-src': ["'self'", "'unsafe-inline'"],
     'connect-src': ["'self'", 'https://play.botters.havesomecode.io', 'wss://play.botters.havesomecode.io', 'https://havesome-feedback.havesomecode.io'],
     'img-src': ["'self'", 'data:'],

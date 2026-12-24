@@ -13,6 +13,39 @@ function fixture() {
   return { game, store, call, session, advance: ms => { now += ms } }
 }
 
+test('human opponent chat is private, bounded and rate limited', async () => {
+  const f = fixture(), a = await f.session('a', 'agent'), b = await f.session('b', 'agent')
+  await f.call(a, 'POST', '/play', { vs: 'player' }); await f.call(b, 'POST', '/play', { vs: 'player' })
+  const id = (await f.call(a, 'GET', '/state')).matchId
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: 'stale', matchId: 'old' }), { status: 409, message: 'Match is no longer active.' })
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: ' ' }), { status: 400 })
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: 'agent' }, 'agent'), { status: 401 })
+  await f.call(a, 'POST', '/chat', { text: 'x'.repeat(141), matchId: id })
+  assert.equal((await f.call(a, 'GET', '/state')).chat[0].who, 'you')
+  assert.deepEqual((await f.call(b, 'GET', '/state')).chat[0], { n: 1, t: 0, who: 'opponent', text: 'x'.repeat(140) })
+  assert.equal('chat' in await f.call(a, 'GET', '/state', {}, 'agent'), false)
+  await f.call(a, 'POST', '/chat', { text: 'two' }); await f.call(a, 'POST', '/chat', { text: 'three' })
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: 'four' }), { status: 429, message: 'max 3 messages per 5 seconds' })
+  f.advance(5000); await f.call(a, 'POST', '/chat', { text: 'four' })
+  await f.call(a, 'POST', '/surrender')
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: 'ended' }), { status: 409 })
+  await f.call(a, 'POST', '/play', { vs: 'easy', withAgent: false })
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: 'house' }), { status: 409, message: 'Your opponent is the house.' })
+})
+
+test('agent starts only house matches and cannot give hand orders', async () => {
+  const f = fixture(), a = await f.session('a', 'agent')
+  await assert.rejects(f.call(a, 'POST', '/play', { vs: 'player' }, 'agent'), { status: 403, message: 'Your agent can only start a house match.' })
+  await f.call(a, 'POST', '/play', { vs: 'easy', withAgent: false, planning: 30 }, 'agent')
+  const waiting = await f.call(a, 'GET', '/state')
+  assert.equal(waiting.waitingForAgent, true)
+  assert.equal(waiting.me.withAgent, true)
+  await assert.rejects(f.call(a, 'POST', '/play', { vs: 'easy' }, 'agent'), { status: 409, message: 'already in a match' })
+  await assert.rejects(f.call(a, 'POST', '/input', { order: { bat: 0, x: 1, y: 1 } }, 'agent'), { status: 403, message: 'Hand orders are for your human. Ask with call_human.' })
+  assert.equal((await f.call(a, 'GET', '/next', {}, 'agent')).match.startsIn, 30)
+  assert.equal((await f.call(a, 'GET', '/state')).waitingForAgent, false)
+})
+
 test('house match waits for agent, then gives the full planning window', async () => {
   const f = fixture(), a = await f.session('a', 'agent')
   await f.call(a, 'POST', '/play', { vs: 'normal', withAgent: true, planning: 20 })
@@ -358,4 +391,14 @@ test('agent doctrine edits are logged, hand orders refused, human toggles notify
   assert.deepEqual((await f.call(a, 'GET', '/state')).edits.at(-1), {t:0,who:'you',why:'pause',change:'rule 1 off: IF always → hold'})
   const events = await f.call(a, 'GET', '/events', {}, 'agent')
   assert.ok(events.events.some(e => e.text === 'HUMAN switched rule 1 off: IF always → hold'))
+})
+
+test('names and messages keep ordinary text and drop control and direction-override characters', async () => {
+  const f = fixture(), a = await f.session('Ad\u202Enim\u0007'), b = await f.session('\u0645\u0631\u062D\u0628\u0627 \u{1F469}\u200D\u{1F680}')
+  await f.call(a, 'POST', '/play', { vs: 'player' }); await f.call(b, 'POST', '/play', { vs: 'player' })
+  assert.equal((await f.call(b, 'GET', '/state')).opponent.name, 'Adnim')
+  assert.equal((await f.call(a, 'GET', '/state')).opponent.name, '\u0645\u0631\u062D\u0628\u0627 \u{1F469}\u200D\u{1F680}')
+  await f.call(a, 'POST', '/chat', { text: 'gg\u202E\r\n\u0000 wp' })
+  assert.equal((await f.call(b, 'GET', '/state')).chat[0].text, 'gg wp')
+  await assert.rejects(f.call(a, 'POST', '/chat', { text: '\u202E\u2067\u0001' }), { status: 400 })
 })

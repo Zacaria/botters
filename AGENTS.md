@@ -32,4 +32,15 @@ Record project-specific corrections in this project's `## Lessons` section, not 
 
 ## Lessons
 
-Record project-specific lessons here as they are established.
+- `npm test` fails with "Observed N frames/s", "Match is catching up" or timeouts: check `/proc/loadavg`. Above ~20, rerun on a `git archive origin/master` copy (node_modules symlinked, `node scripts/build-cloudflare.js`) before calling a regression. PR CI is the reference.
+- Under load >25 (8 cores), `cloudflare-cadence`, `mcp-auth` reapprove and `online.spec.js` room/rematch also fail on `master`: rerun alone.
+- Fresh worktree: `npm run build` before `npm test`, else media tests fail.
+- Merging a PR: wait for "Botters local checks" (~9 min, `gh pr checks <n> --watch`).
+- `test/live-unchanged.test.js` fails after merging master: regenerate its baseline from `git archive origin/master` and compare hashes before suspecting a regression.
+- Never reset D1: production keeps older record shapes; filter them at read time.
+- Live match API: `/input` answers 409 during the "Starts in" countdown (by design); surrender is `POST /surrender`; inputs are `{order:{bat,x,y}}` or `{flank:<bat id>}`; 404 on `/browser-live.js` is normal. Always end a test match, or `/play` answers 409.
+- Replaying an edited match: record `snap` + `step` inputs, use `sim.restore(snap.state)` + `applyInput`, never `sim.replay(seed)`. Drop later agent inputs for the counterfactual.
+- Measure agents with offline controls first (`scripts/agent-value/`), and size the sample to the model budget before starting.
+- Tune house difficulty on live matches: the offline replay (`scripts/agent-value/league.mjs`) only ranks.
+
+Deploy and live checks: `docs/agents/verifications.md`.

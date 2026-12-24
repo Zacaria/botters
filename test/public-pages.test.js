@@ -12,9 +12,36 @@ test('homepage introduces Botters and exposes policy links before JavaScript run
   const html = await source('index.html')
   assert.match(html, /space strategy game/)
   assert.match(html, /<div id="start" class="screen">/)
+  assert.match(html, /<section id="practiceEntry">/)
+  assert.match(html, /<section id="authPanel" aria-labelledby="authTitle">/)
   for (const route of policies) assert.match(html, new RegExp(`href="/${route}"`))
   assert.match(await source('guide.html'), /href="\/privacy"/)
   assert.match(await source('guide.html'), /href="\/terms"/)
+})
+
+test('game page loads the feedback button and the Worker policy allows it, mailto stays', async () => {
+  const html = await source('index.html'), worker = await source('cloudflare/worker.js')
+  assert.match(html, /<script src="https:\/\/havesome-feedback\.havesomecode\.io\/widget\.js" data-project="botters"[^>]* defer><\/script>/)
+  assert.match(html, /href="mailto:z@havesomecode\.io"/)
+  assert.match(worker, /script-src [^;]*https:\/\/havesome-feedback\.havesomecode\.io/)
+  assert.match(worker, /frame-src https:\/\/havesome-feedback\.havesomecode\.io/)
+  assert.match(await source('privacy.html'), /HaveSome Feedback/)
+})
+
+test('guide adds Botters to Claude in one click and the lobby leads there', async () => {
+  const guide = await source('guide.html')
+  const href = guide.match(/id="claude-link"[^>]*href="([^"]+)"/)[1].replaceAll('&amp;', '&')
+  const url = new URL(href)
+  assert.equal(url.origin + url.pathname, 'https://claude.ai/customize/connectors')
+  assert.equal(url.searchParams.get('modal'), 'add-custom-connector')
+  assert.equal(url.searchParams.get('connectorName'), 'Botters')
+  assert.equal(url.searchParams.get('connectorUrl'), 'https://play.botters.havesomecode.io/mcp')
+  assert.match(guide, /id="chatgpt-link"/)
+  assert.match(guide, /https:\/\/chatgpt\.com\/plugins/)
+  assert.match(guide, /<pre id="mcp-address">https:\/\/play\.botters\.havesomecode\.io\/mcp<\/pre>/)
+  const lobby = await source('index.html')
+  assert.match(lobby, /href="\/guide#web-client"[^>]*>Connector not added yet\? Add it/)
+  assert.ok(lobby.includes(`id="addClaude" href="${href.replaceAll('&', '&amp;')}"`))
 })
 
 test('public policy documents have real content, navigation and no JavaScript dependency', async () => {

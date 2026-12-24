@@ -7,10 +7,15 @@ import { rankPairs } from './ratings.js'
 const token = () => randomBytes(24).toString('base64url')
 const hash = s => createHash('sha256').update(s).digest('hex')
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }) }
-const text = (s, max, fallback = '') => typeof s === 'string' ? s.trim().slice(0, max) || fallback : fallback
+// Control characters and direction overrides are dropped: a name or message must read as it was typed.
+// Text with nothing to read (only joiners, marks or blank fillers) counts as empty.
+const readable = t => /[^\p{Cf}\p{Z}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u.test(t) ? t : ''
+const text = (s, max, fallback = '') => typeof s === 'string' ? readable(s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max)) || fallback : fallback
 const connected = (s, now) => !!s.agentSeen && now - s.agentSeen < 90000
 const active = m => !!m && !m.cancelled && !m.s.ended
 const PLANNING = [10, 20, 30], SESSION_TTL = 7 * 86400
+// Every started match stores a checkpoint for a day: bound how many one session can start.
+const START_LIMIT = 12, START_WINDOW = 600000
 const DEFAULT_DOCTRINE = 'Take free planets early, defend threatened planets, and attack weaker enemies. Never retreat from a larger battalion: flank it.'
 const canonicalRules = list => {
   const error = checkGambits(list); if (error) fail(400, error)
@@ -51,6 +56,7 @@ function diffEvents(m, p) {
 function matchFrame(m, side, now) {
   const p = m.players[side], foe = opponent(m, side)
   return { matchId: m.id, roomCode: m.roomCode, view: view(m.s, side), report: m.report?.[side], calls: p.calls, feed: p.feed, edits: p.edits,
+    chat: (m.chat || []).map(c => ({ n: c.n, t: c.t, who: c.side === side ? 'you' : 'opponent', text: c.text })),
     startsIn: m.waitingForAgent ? null : Math.max(0, Math.ceil((m.startsAt - now) / 1000)), waitingForAgent: !!m.waitingForAgent, me: { name: p.name, setup: p.setup, withAgent: p.withAgent, agentJoined: p.agentJoined },
     opponent: { name: foe.name, setup: foe.setup, human: !!foe.session, connected: !foe.session || now - foe.seen < 15000 }, options: m.s.opts }
 }
@@ -138,7 +144,6 @@ export class OnlineGame {
           if (s) s.history = [{ matchId: m.id, ...m.report[p.side], vs: opponent(m, p.side).name, reason: m.s.ended.reason }, ...s.history].slice(0, 10)
         }
         m.finishedAt = now
-        if (this.requireAccount) await tx.set(`usage:${token()}`, { at: now, online: m.players.filter(p => p.accountId).length > 1, agent: m.players.some(p => p.withAgent) }, 0)
       }
       const loadMatch = async id => {
         if (!id) return null
@@ -157,13 +162,16 @@ export class OnlineGame {
         if (cached && cached.tick === m.stateTick && cached.log === m.logCount) state = structuredClone(cached.state)
         else {
           const checkpoint = await tx.get(`state:${id}`)
+          // A finished match is kept a day; once its saved state is gone the match is over for everyone.
+          if (!checkpoint) return null
           state = restore(checkpoint)
           for (let i = m.checkpointLog || 0; i < m.logCount; i++) {
             const chunk = await tx.get(`log:${id}:${Math.floor(i / 64)}`)
+            if (!chunk?.[i % 64]) return null
             const e = chunk[i % 64]
             while (state.tick < e.tick && !state.ended) step(state)
-            const result = applyInput(state, e.side, e.input)
-            if (!result.ok) throw new Error(`Invalid persisted input: ${result.error}`)
+            // An order the current rules refuse is skipped: the match goes on without it.
+            applyInput(state, e.side, e.input)
           }
         }
         attachState(m, state)
@@ -190,8 +198,13 @@ export class OnlineGame {
           m.players.push(p)
           const opening = e ? e.req.opening : HOUSE[req.vs]
           if (opening) { const input = { gambits: canonicalRules(opening) }, before = structuredClone(m.s.gambits[side]); applyInput(m.s, side, input); await appendLog(m, { tick: 0, side, role: e ? 'human' : 'house', input }); p.edits.push({ t: 0, who: e ? 'you' : 'house', why: 'opening gambits', change: changes(before, m.s.gambits[side]) }) }
-          if (e) { e.s.match = m.id; e.s.side = side; e.s.queued = null }
+          if (e) { e.s.match = m.id; e.s.side = side; e.s.queued = null; e.s.starts = [...(e.s.starts || []).filter(t => now - t < START_WINDOW), now] }
           emit(m, p, `${waitingForAgent ? 'waiting for your agent' : `match starts in ${req.planning}s`}. Your home planet is at (${Math.round(m.s.planets[side].x)},${Math.round(m.s.planets[side].y)}). You start with three battalions.`)
+        }
+        // One usage record per started match. `accounts` holds a pseudonym per account that changes every UTC day: it counts distinct players of the day and links no two days.
+        if (this.requireAccount) {
+          const day = new Date(now).toISOString().slice(0, 10), accounts = m.players.filter(p => p.accountId)
+          await tx.set(`usage:${m.id}`, { at: now, online: accounts.length > 1, agent: m.players.some(p => p.withAgent), accounts: accounts.map(p => hash(`${day}:${p.accountId}`)) }, 0)
         }
         await tx.set(`match:${m.id}`, m)
         return m
@@ -251,7 +264,7 @@ export class OnlineGame {
         if (!s.accountId || auth.expires <= now || !auth.expires) fail(401, 'Access expired. Sign in or pair your agent again.')
         if (auth.role === 'human' && (!this.identity || this.identity.id !== s.accountId || auth.accountId !== s.accountId)) fail(401, 'Sign in to your own account.')
         if (auth.role === 'agent' && auth.version !== s.agentVersion) fail(401, 'Agent access was revoked.')
-        if (auth.role === 'agent' && !(method === 'GET' && ['/next', '/events', '/state'].includes(path) || method === 'POST' && ['/input', '/call'].includes(path))) fail(401, 'Agent access cannot perform human actions.')
+        if (auth.role === 'agent' && !(method === 'GET' && ['/next', '/events', '/state'].includes(path) || method === 'POST' && ['/input', '/call', '/play'].includes(path))) fail(401, 'Agent access cannot perform human actions.')
       }
       if (!auth.touched || now - auth.touched >= 60000) auth.touched = now
       if (!s.touched || now - s.touched >= 60000) {
@@ -273,7 +286,8 @@ export class OnlineGame {
         if (pair.used) fail(409, 'Pairing already approved.')
         if (method === 'GET' && path === '/agent/request') return { setup: pair.setup }
         if (method === 'POST' && path === '/agent/approve') {
-          s.agentVersion++; s.agentGranted = true; s.setup = pair.setup; s.agentSeen = now; pair.used = true
+          // Several agents (Claude, ChatGPT, a local client) stay connected together; Disconnect agent revokes them all.
+          s.agentGranted = true; s.setup = pair.setup; s.agentSeen = now; pair.used = true
           await tx.set(`token:${pair.secretHash}`, { id: s.id, role: 'agent', version: s.agentVersion, expires: now + SESSION_TTL * 1000 }, SESSION_TTL)
           return { ok: true }
         }
@@ -283,6 +297,7 @@ export class OnlineGame {
       const m = await loadMatch(s.match), p = m?.players[s.side]
       if (p && now - p.seen >= 5000) p.seen = now
       const requireMatch = () => { if (!m) fail(409, 'Not in a match.') }
+      const mayStart = () => { if ((s.starts || []).filter(t => now - t < START_WINDOW).length >= START_LIMIT) fail(429, 'Too many matches started. Retry in a few minutes.') }
       const roomInfo = async idx => {
         const room = idx.rooms[s.room]
         if (!room || !room.members.includes(s.id)) { s.room = null; return null }
@@ -322,6 +337,7 @@ export class OnlineGame {
           return { ok: true }
         }
         if (active(m) || s.queued) fail(409, 'Finish your match or cancel the queue first.')
+        mayStart()
         if (path === '/rooms/rematch') {
           if (!m || body.matchId !== undefined && body.matchId !== m.id) fail(409, 'This match is no longer available for a rematch.')
           if (!s.room) {
@@ -399,10 +415,13 @@ export class OnlineGame {
       if (method === 'POST' && path === '/play') {
         if (active(m)) fail(409, 'already in a match')
         if (s.room) fail(409, 'Leave your room before starting another match.')
-        const req = parsePlay(body), idx = await index()
+        if (auth.role === 'agent' && !Object.keys(HOUSE).includes(body.vs)) fail(403, 'Your agent can only start a house match.')
+        mayStart()
+        const req = parsePlay(auth.role === 'agent' ? { ...body, withAgent: true } : body), idx = await index()
+        if (auth.role === 'agent' && idx.queue.some(e => e.id === s.id)) fail(409, 'Your human is waiting for a player.')
         idx.queue = idx.queue.filter(e => e.id !== s.id)
         s.notice = null
-        if (req.vs !== 'player') { await start([{ s, req }, null], req, null, auth.role === 'human' && body.withAgent === true); return { ok: true } }
+        if (req.vs !== 'player') { await start([{ s, req }, null], req, null, auth.role === 'agent' || body.withAgent === true); return { ok: true } }
         const entry = idx.queue.find(e => (e.req.anyMinutes || req.anyMinutes || e.req.minutes === req.minutes) && (e.req.anyPlanets || req.anyPlanets || e.req.planets === req.planets))
         if (entry) {
           const other = await loadSession(entry.id)
@@ -425,7 +444,7 @@ export class OnlineGame {
         return { match: { id: m.id, side: s.side, opponent: `${opponent(m, s.side).name} (${opponent(m, s.side).setup})`, options: m.s.opts, doctrine: s.doctrine, openingBy: p.openingBy,
           startsIn: Math.max(0, Math.ceil((m.startsAt - now) / 1000)), state: view(m.s, s.side) } }
       }
-      if (frameRead) { requireMatch(); if (this.requireAccount && auth.role === 'agent' && !p.withAgent) fail(403, 'Your human is playing this match alone.'); return matchFrame(m, s.side, now) }
+      if (frameRead) { requireMatch(); if (this.requireAccount && auth.role === 'agent' && !p.withAgent) fail(403, 'Your human is playing this match alone.'); const frame = matchFrame(m, s.side, now); if (auth.role === 'agent') delete frame.chat; return frame }
       if (method === 'GET' && path === '/events') {
         agent()
         if (!m || !p.agentJoined) return { events: [], state: null, next: m && !p.withAgent ? 'solo' : 'join' }
@@ -465,8 +484,21 @@ export class OnlineGame {
         const why = text(body.why, 120), change = changes(before, m.s.gambits[s.side]), doctrine = 'gambits' in input || 'toggle' in input
         if (doctrine) p.edits = [...(p.edits || []), { t: Math.floor(m.s.tick / TPS), who: auth.role === 'agent' ? 'agent' : 'you', why, change }].slice(-10) // matches started before edits existed have none
         if (auth.role === 'human') emit(m, p, `HUMAN ${doctrine ? ('toggle' in input ? `switched ${change}` : `rewrote gambits: ${change}`) : JSON.stringify(input)}`)
-        feed(m, p, auth.role === 'human' ? 'you' : 'agent', `${auth.role === 'agent' && doctrine ? change : Object.keys(input)[0]}${why ? `: ${why}` : ''}`)
+        const action = input.gambits ? 'gambits' : input.toggle !== undefined ? 'toggle' : input.order ? `ordered battalion ${input.order.bat}` : input.detach ? `detached battalion ${input.detach.bat}` : input.flank !== undefined ? `flanked battalion ${input.flank}` : input.release !== undefined ? `released battalion ${input.release}` : Object.keys(input)[0]
+        feed(m, p, auth.role === 'human' ? 'you' : 'agent', `${auth.role === 'agent' && doctrine ? change : action}${why ? `: ${why}` : ''}`)
         return result
+      }
+      if (method === 'POST' && path === '/chat') {
+        human(); requireMatch()
+        if (body.matchId !== undefined && body.matchId !== m.id) fail(409, 'Match is no longer active.')
+        if (!active(m)) fail(409, 'Match is over.')
+        if (!opponent(m, s.side).session) fail(409, 'Your opponent is the house.')
+        const message = text(body.text, 140); if (!message) fail(400, 'Message is empty.')
+        p.chatSent = (p.chatSent || []).filter(t => now - t < 5000)
+        if (p.chatSent.length >= 3) fail(429, 'max 3 messages per 5 seconds')
+        p.chatSent.push(now)
+        m.chat = [...(m.chat || []), { n: (m.chatCount = (m.chatCount || 0) + 1), t: Math.floor(m.s.tick / TPS), side: s.side, text: message }].slice(-30)
+        return { ok: true }
       }
       if (method === 'POST' && ['/say', '/call', '/dismiss'].includes(path)) {
         requireMatch()

@@ -37,6 +37,7 @@ const rule = (cond, then, p) => ({ if: cond, then, on: true, ...(p !== undefined
 export const DOCTRINES = { // 16 maps × both sides (docs/agent-value/RESULTS.md): pincer beats blob 0.63, flanker 0.72; blob beats flanker 0.69; everything beats cautious
   pincer: [rule('planet_attacked', 'go'), rule('weaker_enemy_near', 'go', 3), rule('bigger_enemy_near', 'flank', 1), rule('free_planet', 'go'), rule('enemy_planet', 'go'), rule('always', 'hold')], // blob that flanks an equal or bigger enemy
   flanker: [rule('planet_attacked', 'go'), rule('weaker_enemy_near', 'go', 3), rule('ally_fighting', 'flank'), rule('free_planet', 'go'), rule('enemy_planet', 'go'), rule('always', 'hold')],
+  wary: [rule('planet_attacked', 'go'), rule('bigger_enemy_near', 'retreat', 1.5), rule('weaker_enemy_near', 'go', 3), rule('ally_fighting', 'flank'), rule('free_planet', 'go'), rule('enemy_planet', 'go'), rule('always', 'hold')], // flanker that falls back from a battalion 1.5× its size
   blob: [rule('planet_attacked', 'go'), rule('weaker_enemy_near', 'go', 3), rule('free_planet', 'go'), rule('enemy_planet', 'go'), rule('always', 'hold')], // never retreats, never splits
   cautious: [rule('bigger_enemy_near', 'retreat'), rule('planet_attacked', 'go'), rule('ally_fighting', 'flank'), rule('weaker_enemy_near', 'go'), rule('small', 'go'), rule('big', 'split'), rule('free_planet', 'go'), rule('enemy_planet', 'go')],
 }
@@ -91,9 +92,9 @@ export const fighting = (s, o) => s.tick - o.hit < THINK * 2
 // ---------- orders: the player's hand. An ordered battalion ignores doctrine until released ----------
 export function order(s, b, tx, ty) { const o = s.bats[b]; if (!o?.n) return false; o.tx = tx; o.ty = ty; o.via = []; o.manual = true; return true }
 export function release(s, b) { const o = s.bats[b]; if (!o?.n) return false; o.manual = false; o.key = ''; o.rule = -1; return true }
-export function flank(s, b) { // hand-ordered flank on the nearest enemy battalion, fighting ones count as 2× nearer
+export function flank(s, b) { // hand-ordered flank on the nearest enemy battalion in sight, fighting ones count as 2× nearer
   const o = s.bats[b]; if (!o?.n) return false
-  const foes = live(s, 1 - o.side); if (!foes.length) return false
+  const foes = live(s, 1 - o.side).filter(q => visible(s, o.side, q.cx, q.cy)); if (!foes.length) return false
   const score = q => d2(q.cx, q.cy, o.cx, o.cy) * (fighting(s, q) ? 0.25 : 1)
   flankAt(s, o, foes.reduce((m, q) => (score(q) < score(m) ? q : m))); o.manual = true
   return true
@@ -265,15 +266,16 @@ export const hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.N; i+
 
 export const MAX_GAMBITS = 10
 export const DEFAULT_GAMBITS = DOCTRINES.flanker
-export const HOUSE_DOCTRINE = { easy: 'cautious', normal: 'blob', hard: 'pincer' }
+// live league (docs/agent-value/league-2026-11-26.md): Claude won 2/9 against blob and 1/5 against flanker as normal
+export const HOUSE_DOCTRINE = { easy: 'cautious', normal: 'wary', hard: 'pincer' }
 export const HOUSE = Object.fromEntries(Object.entries(HOUSE_DOCTRINE).map(([k, v]) => [k, DOCTRINES[v]]))
 export const OPTIONS = { minutes: [3, 5, 8], planets: [9, 17, 25] }
 export const matchOptions = o => ({ minutes: OPTIONS.minutes.includes(o?.minutes) ? o.minutes : 5, planets: OPTIONS.planets.includes(o?.planets) ? o.planets : 17 })
 export function checkGambits(list) {
   if (!Array.isArray(list) || !list.length || list.length > MAX_GAMBITS) return `send 1 to ${MAX_GAMBITS} gambits`
   for (const r of list) {
-    if (!r || !Object.hasOwn(CONDITIONS, r.if)) return 'unknown condition'
-    if (!Object.hasOwn(ACTIONS, r.then)) return 'unknown action'
+    if (!r || typeof r !== 'object' || typeof r.if !== 'string' || !Object.hasOwn(CONDITIONS, r.if)) return 'unknown condition'
+    if (typeof r.then !== 'string' || !Object.hasOwn(ACTIONS, r.then)) return 'unknown action'
     if (r.p !== undefined && !(Number.isFinite(r.p) && r.p > 0 && r.p <= 100000)) return 'invalid p'
     if (r.on !== undefined && typeof r.on !== 'boolean') return 'invalid on'
   }
@@ -295,7 +297,7 @@ export function applyInput(s, side, input) {
     if (!Number.isFinite(arg.x) || !Number.isFinite(arg.y) || arg.x < 0 || arg.x > W || arg.y < 0 || arg.y > H) return fail('x and y must be inside the map')
     order(s, id, arg.x, arg.y)
   } else if (key === 'release') release(s, id)
-  else if (key === 'flank') { if (!flank(s, id)) return fail('no enemy battalion') }
+  else if (key === 'flank') { if (!flank(s, id)) return fail('no enemy battalion in sight') }
   else {
     if (arg.role !== undefined && !ROLES.some(r => r.name === arg.role)) return fail('unknown role')
     if (arg.role && !s.role.some((r, i) => s.alive[i] && s.bat[i] === id && ROLES[r].name === arg.role)) return fail('no units of that role')
@@ -336,6 +338,8 @@ export function restore(data) {
   return s
 }
 export const visible = (s, side, x, y) => live(s, side).some(b => d2(b.cx, b.cy, x, y) <= 150 ** 2) || s.planets.some(p => p.owner === side && d2(p.x, p.y, x, y) <= 80 ** 2)
+// Who holds a planet is public; how far a capture has gone is known only to a side that sees the planet or stands on it.
+export const progress = (s, side, p) => p.pres[side] || visible(s, side, p.x, p.y) ? { prog: p.prog, by: p.by } : { prog: p.owner < 0 ? 0 : 100, by: -1 }
 export function view(s, side) {
   const units = count(s), planets = owned(s), battalions = live(s, side).map(b => {
     const roles = { runner: 0, grunt: 0, tank: 0 }
@@ -345,7 +349,7 @@ export function view(s, side) {
   return { tick: s.tick, secondsLeft: Math.max(0, (s.endTick - s.tick) / TPS), ended: s.ended ? { reason: s.ended.reason, result: s.ended.winner === null ? 'draw' : s.ended.winner === side ? 'won' : 'lost' } : null,
     totals: { you: units[side], enemy: units[1-side], planets: { you: planets[side], enemy: planets[1-side] } }, battalions,
     enemies: live(s, 1-side).filter(b => visible(s, side, b.cx, b.cy)).map(b => ({ id: b.id, x: b.cx, y: b.cy, n: b.n, fighting: fighting(s, b) })),
-    planets: s.planets.map(p => ({ id: p.id, x: p.x, y: p.y, r: p.r, owner: p.owner < 0 ? null : p.owner === side ? 'you' : 'enemy', capture: p.prog })), gambits: structuredClone(s.gambits[side]), perRule: s.gambits[side].map((_, i) => battalions.filter(b => !b.manual && b.rule === i).length) }
+    planets: s.planets.map(p => ({ id: p.id, x: p.x, y: p.y, r: p.r, owner: p.owner < 0 ? null : p.owner === side ? 'you' : 'enemy', capture: progress(s, side, p).prog })), gambits: structuredClone(s.gambits[side]), perRule: s.gambits[side].map((_, i) => battalions.filter(b => !b.manual && b.rule === i).length) }
 }
 export const rules = () => ({ conditions: structuredClone(CONDITIONS), actions: Object.fromEntries(Object.entries(ACTIONS).map(([k, doc]) => [k, { doc }])) })
 export const describe = r => `${r.on === false ? '(off) ' : ''}IF ${r.if}${r.p !== undefined ? `(${r.p})` : ''} → ${r.then}`
