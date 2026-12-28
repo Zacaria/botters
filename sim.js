@@ -26,6 +26,8 @@ export const CONDITIONS = {
   enemy_planet: { p: 2000, doc: 'an enemy planet within p → that planet' },
   always: { p: 0, doc: 'always true → itself' },
 }
+// Arena experiment (docs/agent-value/arene-2026-12.md): the p-th planet counted from our home, while it is not ours → that planet. Accepted, but not listed to players.
+Object.defineProperty(CONDITIONS, 'planet', { value: { p: 1 } })
 export const ACTIONS = {
   go: 'move to what the condition found: attack the enemy, take or defend the planet, merge into the friend',
   flank: 'swing wide round the enemy the condition found and hit it from the side',
@@ -52,7 +54,7 @@ export function createMatch(seed = 1, options = {}) {
     x: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), hp: new Float32Array(N),
     side: new Uint8Array(N), role: new Uint8Array(N), bat: new Uint16Array(N), alive: new Uint8Array(N),
     dmg: new Float32Array(N), head: new Int32Array(GW * GH), next: new Int32Array(N),
-    bats: [], planets: [], opts, gambits: [structuredClone(DEFAULT_GAMBITS), structuredClone(DEFAULT_GAMBITS)],
+    bats: [], planets: [], opts, arena: options.arena ?? {}, gambits: [structuredClone(DEFAULT_GAMBITS), structuredClone(DEFAULT_GAMBITS)],
   }
   for (let i = 0; i < N; i++) s.side[i] = i < MAXPER ? 0 : 1
   // planets: two homes, a big centre prize, 7 random pairs mirrored through the centre so the map is fair
@@ -63,6 +65,8 @@ export function createMatch(seed = 1, options = {}) {
     if (s.planets.some(p => d2(p.x, p.y, x, y) < 120 * 120) || d2(W - x, H - y, x, y) < 120 * 120) continue
     add(x, y, r, -1); add(W - x, H - y, r, -1); k++
   }
+  if (s.arena.seconds != null) s.endTick = s.arena.seconds * TPS
+  if (s.arena.roll != null) s.rng = s.arena.roll >>> 0 || 1
   for (let side = 0; side < 2; side++) {
     const home = s.planets[side]
     for (let b = 0; b < 3; b++) {
@@ -80,7 +84,7 @@ function newBat(s, side) {
 }
 function spawn(s, side, x, y, bat) {
   for (let i = side * MAXPER; i < (side + 1) * MAXPER; i++) if (!s.alive[i]) {
-    const r = rnd(s); s.alive[i] = 1; s.bat[i] = bat; s.role[i] = r < 0.25 ? 0 : r < 0.75 ? 1 : 2; s.hp[i] = ROLES[s.role[i]].hp
+    const r = rnd(s); s.alive[i] = 1; s.bat[i] = bat; s.role[i] = (s.arena.late && !s.tick ? null : s.arena.breed?.[side]) ?? (r < 0.25 ? 0 : r < 0.75 ? 1 : 2); s.hp[i] = ROLES[s.role[i]].hp
     s.x[i] = Math.min(W - 1, Math.max(0, x)); s.y[i] = Math.min(H - 1, Math.max(0, y)); s.vx[i] = s.vy[i] = 0; s.bats[bat].n++
     return true
   }
@@ -141,6 +145,7 @@ function test(s, o, r) {
     case 'free_planet': return nearest(s.planets, q => q.owner < 0, p)
     case 'enemy_planet': return nearest(s.planets, q => q.owner === 1 - o.side, p)
     case 'always': return o
+    case 'planet': { const home = s.planets[o.side], q = s.planets.filter(q => q.id > 1).sort((a, b) => d2(a.x, a.y, home.x, home.y) - d2(b.x, b.y, home.x, home.y) || a.id - b.id)[Math.floor(p) - 1]; return q && q.owner !== o.side ? q : null }
   }
   return null
 }
@@ -180,7 +185,7 @@ function think(s) {
   for (const p of s.planets) {
     const [a, b] = p.pres, side = a >= 8 && !b ? 0 : b >= 8 && !a ? 1 : -1
     if (side >= 0) {
-      const rate = Math.min(12, 2 + p.pres[side] / 40)
+      const rate = s.arena.capture ?? Math.min(12, 2 + p.pres[side] / 40)
       if (p.owner === side) p.prog = Math.min(100, p.prog + rate)
       else if (p.owner >= 0) { p.prog -= rate; if (p.prog <= 0) { p.owner = -1; p.prog = 0; p.by = side } }
       else { if (p.by !== side) { p.by = side; p.prog = 0 } p.prog += rate; if (p.prog >= 100) { p.owner = side; p.prog = 100; p.acc = 0 } }
@@ -241,20 +246,22 @@ export function step(s) {
         const dx = tx - x[i], dy = ty - y[i], d = Math.sqrt(dx * dx + dy * dy) || 1, sgn = i & 2 ? 1 : -1
         tx += (-dy / d * sgn + dx / d) * 18; ty += (dx / d * sgn + dy / d) * 18
       }
-      if (fd < REACH * REACH) { dmg[foe] += R.dmg; o.hit = s.tick }
+      if (fd < REACH * REACH) { const k = s.arena.counter ?? 1, diff = (role[i] - role[foe] + 3) % 3; dmg[foe] += R.dmg * (diff === 1 ? k : diff === 2 ? 1 / k : 1); o.hit = s.tick }
     } else {
       const wp = o.via[0], gx = wp ? wp.x : o.tx, gy = wp ? wp.y : o.ty, ddx = gx - x[i], ddy = gy - y[i], dd = Math.sqrt(ddx * ddx + ddy * ddy) || 1, off = Math.sqrt((o.cx - x[i]) ** 2 + (o.cy - y[i]) ** 2)
       tx = x[i] + ddx / dd * 50 + (o.cx - x[i]) * (off > 60 ? 0.4 : 0.02); ty = y[i] + ddy / dd * 50 + (o.cy - y[i]) * (off > 60 ? 0.4 : 0.02)
       if (R.name === 'runner' && off < 90) v = ROLES[1].speed * 0.9 // runners keep to the battalion's pace until they see the enemy
       if (dd < 8) v = 0
     }
+    if (s.arena.big != null && o.n > s.arena.big) v *= Math.max(0.5, s.arena.big / o.n)
     const dx = tx - x[i], dy = ty - y[i], d = Math.sqrt(dx * dx + dy * dy) || 1
     const m = foe >= 0 && fd < REACH * REACH ? 0.2 : 1
     vx[i] = dx / d * v * m + sx; vy[i] = dy / d * v * m + sy
     const sp = vx[i] * vx[i] + vy[i] * vy[i], cap = 2 * R.speed; if (sp > cap * cap) { const k = cap / Math.sqrt(sp); vx[i] *= k; vy[i] *= k } // nobody ever outruns twice its own speed
   }
   for (let i = 0; i < N; i++) if (alive[i]) {
-    hp[i] -= dmg[i]
+    const shielded = dmg[i] > 0 && s.arena.shield != null && s.planets.some(p => p.owner === side[i] && d2(p.x, p.y, x[i], y[i]) <= (p.r + NEAR) ** 2)
+    hp[i] -= shielded ? dmg[i] * s.arena.shield : dmg[i]
     if (hp[i] <= 0) { alive[i] = 0; s.bats[bat[i]].n--; continue }
     x[i] = Math.min(W - 1, Math.max(0, x[i] + vx[i])); y[i] = Math.min(H - 1, Math.max(0, y[i] + vy[i]))
   }
@@ -321,11 +328,11 @@ export function snapshot(s) {
     d.setUint8(p + 24, s.role[i]); d.setUint16(p + 25, s.bat[i], true)
   }
   let binary = ''; for (const b of bytes) binary += String.fromCharCode(b)
-  return { seed: s.seed, opts: structuredClone(s.opts), tick: s.tick, rng: s.rng, endTick: s.endTick, ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
+  return { seed: s.seed, opts: structuredClone(s.opts), ...(Object.keys(s.arena).length && { arena: structuredClone(s.arena) }), tick: s.tick, rng: s.rng, endTick: s.endTick, ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
 }
 export function restore(data) {
   if (typeof data === 'string') data = JSON.parse(data)
-  const s = createMatch(data.seed, data.opts), binary = atob(data.units), bytes = Uint8Array.from(binary, c => c.charCodeAt(0)), d = new DataView(bytes.buffer)
+  const s = createMatch(data.seed, { ...data.opts, arena: data.arena }), binary = atob(data.units), bytes = Uint8Array.from(binary, c => c.charCodeAt(0)), d = new DataView(bytes.buffer)
   if (bytes.length % 27) throw new Error('invalid snapshot')
   for (const name of ['x','y','vx','vy','hp','role','bat','alive']) s[name].fill(0)
   for (let p = 0; p < bytes.length; p += 27) {
