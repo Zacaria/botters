@@ -1,5 +1,5 @@
 // Particle war spike: every particle is a unit. Deterministic (state = f(seed, inputs by tick)): only + - * / sqrt, no trig, no Math.random.
-// Two sides fight over planets. Owned planets breed units, which join the nearest battalion. Battalions follow their side's doctrine
+// Two sides (arena.sides: up to six camps) fight over planets. Owned planets breed units, which join the nearest battalion. Battalions follow their side's doctrine
 // (IF condition → action, first match wins) unless the player ordered them by hand; units decide for themselves from their role:
 // tanks lead and block, grunts follow, runners hold back with the battalion, then circle round the enemy they meet.
 export const W = 1200, H = 700, TPS = 20
@@ -48,30 +48,50 @@ const rnd = s => (s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0) / 4294
 const d2 = (ax, ay, bx, by) => (ax - bx) ** 2 + (ay - by) ** 2
 
 export function createMatch(seed = 1, options = {}) {
-  const opts = matchOptions(options), perSide = 1200, minutes = opts.minutes
-  const N = 2 * MAXPER, s = {
-    seed, N, tick: 0, rng: seed >>> 0 || 1, endTick: minutes * 60 * TPS, ended: null,
+  const opts = matchOptions(options), arena = options.arena ?? {}, sides = arena.sides ?? 2, perSide = arena.units ?? 1200, minutes = opts.minutes
+  if (!Number.isInteger(sides) || sides < 2 || sides > 6) throw new Error('invalid arena sides')
+  if (!Number.isInteger(perSide) || perSide < 3 || perSide > 1200) throw new Error('invalid arena units')
+  const per = arena.units == null ? MAXPER : Math.ceil(MAXPER * perSide / 1200), N = sides * per, s = {
+    seed, N, per, tick: 0, rng: seed >>> 0 || 1, endTick: minutes * 60 * TPS, ended: null,
     x: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), hp: new Float32Array(N),
     side: new Uint8Array(N), role: new Uint8Array(N), bat: new Uint16Array(N), alive: new Uint8Array(N),
     dmg: new Float32Array(N), head: new Int32Array(GW * GH), next: new Int32Array(N),
-    bats: [], planets: [], opts, arena: options.arena ?? {}, gambits: [structuredClone(DEFAULT_GAMBITS), structuredClone(DEFAULT_GAMBITS)],
+    bats: [], planets: [], opts, arena: options.arena ?? {}, gambits: Array.from({ length: sides }, () => structuredClone(DEFAULT_GAMBITS)), ...(sides > 2 && { out: Array(sides).fill(null) }),
   }
-  for (let i = 0; i < N; i++) s.side[i] = i < MAXPER ? 0 : 1
-  // planets: two homes, a big centre prize, 7 random pairs mirrored through the centre so the map is fair
-  const add = (x, y, r, owner) => s.planets.push({ id: s.planets.length, x, y, r, owner, prog: owner >= 0 ? 100 : 0, by: -1, acc: 0, pres: [0, 0] })
-  add(110, H / 2, 24, 0); add(W - 110, H / 2, 24, 1); add(W / 2, H / 2, 28, -1)
-  for (let k = 0, tries = 0; k < (opts.planets - 3) / 2 && tries < 5000; tries++) {
-    const x = 170 + rnd(s) * 380, y = 40 + rnd(s) * (H - 80), r = 10 + rnd(s) * 16
-    if (s.planets.some(p => d2(p.x, p.y, x, y) < 120 * 120) || d2(W - x, H - y, x, y) < 120 * 120) continue
-    add(x, y, r, -1); add(W - x, H - y, r, -1); k++
+  for (let i = 0; i < N; i++) s.side[i] = Math.floor(i / per)
+  // planets: one home per camp, a big centre prize, then random groups repeated by symmetry (mirror for 2, rotation for more) so the map is fair
+  const add = (x, y, r, owner) => s.planets.push({ id: s.planets.length, x, y, r, owner, prog: owner >= 0 ? 100 : 0, by: -1, acc: 0, pres: Array(sides).fill(0) })
+  if (sides === 2) {
+    add(110, H / 2, 24, 0); add(W - 110, H / 2, 24, 1); add(W / 2, H / 2, 28, -1)
+    for (let k = 0, tries = 0; k < (opts.planets - 3) / 2 && tries < 5000; tries++) {
+      const x = 170 + rnd(s) * 380, y = 40 + rnd(s) * (H - 80), r = 10 + rnd(s) * 16
+      if (s.planets.some(p => d2(p.x, p.y, x, y) < 120 * 120) || d2(W - x, H - y, x, y) < 120 * 120) continue
+      add(x, y, r, -1); add(W - x, H - y, r, -1); k++
+    }
+  } else {
+    const c = { 3: -0.5, 4: 0, 5: (Math.sqrt(5) - 1) / 4, 6: 0.5 }[sides], t = Math.sqrt(1 - c * c)
+    const rotate = (x, y) => [x * c - y * t, x * t + y * c]
+    let x = -300, y = 0
+    for (let k = 0; k < sides; k++) { add(W / 2 + x, H / 2 + y, 24, k); [x, y] = rotate(x, y) }
+    add(W / 2, H / 2, 28, -1)
+    for (let k = 0, tries = 0; k < Math.floor((opts.planets - 1 - sides) / sides) && tries < 5000; tries++) {
+      let x = (rnd(s) - 0.5) * 620, y = (rnd(s) - 0.5) * 620; const r = 10 + rnd(s) * 16, points = []
+      if (x * x + y * y > 310 * 310) continue
+      for (let j = 0; j < sides; j++) { points.push({ x: W / 2 + x, y: H / 2 + y }); [x, y] = rotate(x, y) }
+      if (points.some((p, i) => s.planets.some(q => d2(p.x, p.y, q.x, q.y) < 90 * 90) || points.slice(0, i).some(q => d2(p.x, p.y, q.x, q.y) < 90 * 90))) continue
+      for (const p of points) add(p.x, p.y, r, -1)
+      k++
+    }
   }
   if (s.arena.seconds != null) s.endTick = s.arena.seconds * TPS
   if (s.arena.roll != null) s.rng = s.arena.roll >>> 0 || 1
-  for (let side = 0; side < 2; side++) {
+  for (let side = 0; side < sides; side++) {
     const home = s.planets[side]
     for (let b = 0; b < 3; b++) {
-      const o = newBat(s, side); o.tx = o.cx = home.x + (side ? -60 : 60); o.ty = o.cy = home.y + (b - 1) * 110
-      for (let k = 0; k < perSide / 3; k++) spawn(s, side, o.cx + (rnd(s) - 0.5) * 70, o.cy + (rnd(s) - 0.5) * 80, o.id)
+      const o = newBat(s, side), ux = (W / 2 - home.x) / 300, uy = (H / 2 - home.y) / 300
+      o.tx = o.cx = sides === 2 ? home.x + (side ? -60 : 60) : home.x + ux * 60 - uy * (b - 1) * 110
+      o.ty = o.cy = sides === 2 ? home.y + (b - 1) * 110 : home.y + uy * 60 + ux * (b - 1) * 110
+      for (let k = 0; k < Math.floor(perSide * (b + 1) / 3) - Math.floor(perSide * b / 3); k++) spawn(s, side, o.cx + (rnd(s) - 0.5) * 70, o.cy + (rnd(s) - 0.5) * 80, o.id)
     }
   }
   think(s)
@@ -83,7 +103,7 @@ function newBat(s, side) {
   s.bats.push(o); return o
 }
 function spawn(s, side, x, y, bat) {
-  for (let i = side * MAXPER; i < (side + 1) * MAXPER; i++) if (!s.alive[i]) {
+  for (let i = side * s.per; i < (side + 1) * s.per; i++) if (!s.alive[i]) {
     const r = rnd(s); s.alive[i] = 1; s.bat[i] = bat; s.role[i] = (s.arena.late && !s.tick ? null : s.arena.breed?.[side]) ?? (r < 0.25 ? 0 : r < 0.75 ? 1 : 2); s.hp[i] = ROLES[s.role[i]].hp
     s.x[i] = Math.min(W - 1, Math.max(0, x)); s.y[i] = Math.min(H - 1, Math.max(0, y)); s.vx[i] = s.vy[i] = 0; s.bats[bat].n++
     return true
@@ -91,6 +111,7 @@ function spawn(s, side, x, y, bat) {
   return false
 }
 export const live = (s, side) => s.bats.filter(o => o.n && o.side === side)
+const foesOf = (s, side) => s.bats.filter(o => o.n && o.side !== side)
 export const fighting = (s, o) => s.tick - o.hit < THINK * 2
 
 // ---------- orders: the player's hand. An ordered battalion ignores doctrine until released ----------
@@ -98,7 +119,7 @@ export function order(s, b, tx, ty) { const o = s.bats[b]; if (!o?.n) return fal
 export function release(s, b) { const o = s.bats[b]; if (!o?.n) return false; o.manual = false; o.key = ''; o.rule = -1; return true }
 export function flank(s, b) { // hand-ordered flank on the nearest enemy battalion in sight, fighting ones count as 2× nearer
   const o = s.bats[b]; if (!o?.n) return false
-  const foes = live(s, 1 - o.side).filter(q => visible(s, o.side, q.cx, q.cy)); if (!foes.length) return false
+  const foes = foesOf(s, o.side).filter(q => visible(s, o.side, q.cx, q.cy)); if (!foes.length) return false
   const score = q => d2(q.cx, q.cy, o.cx, o.cy) * (fighting(s, q) ? 0.25 : 1)
   flankAt(s, o, foes.reduce((m, q) => (score(q) < score(m) ? q : m))); o.manual = true
   return true
@@ -129,11 +150,11 @@ function merge(s, from, into) {
 
 // A condition returns what it found (a battalion, a planet, or the battalion itself) or null.
 function test(s, o, r) {
-  const p = r.p ?? CONDITIONS[r.if].p, foes = live(s, 1 - o.side), friends = live(s, o.side).filter(f => f !== o)
+  const p = r.p ?? CONDITIONS[r.if].p, foes = foesOf(s, o.side), friends = live(s, o.side).filter(f => f !== o)
   const nearest = (list, ok, max) => { let best = null, bd = max * max; for (const q of list) { const d = d2(q.cx ?? q.x, q.cy ?? q.y, o.cx, o.cy); if (d < bd && ok(q)) { bd = d; best = q } } return best }
   switch (r.if) {
     case 'bigger_enemy_near': return nearest(foes, q => q.n >= p * o.n, 180)
-    case 'planet_attacked': return nearest(s.planets, q => q.owner === o.side && q.pres[1 - o.side] > 0, p)
+    case 'planet_attacked': return nearest(s.planets, q => q.owner === o.side && q.pres.some((n, side) => side !== o.side && n > 0), p)
     case 'ally_fighting': {
       if (fighting(s, o)) return null
       const f = nearest(friends, q => fighting(s, q), p); if (!f) return null
@@ -143,9 +164,9 @@ function test(s, o, r) {
     case 'small': return o.n < p ? nearest(friends, () => true, 5000) : null
     case 'big': return o.n > p ? o : null
     case 'free_planet': return nearest(s.planets, q => q.owner < 0, p)
-    case 'enemy_planet': return nearest(s.planets, q => q.owner === 1 - o.side, p)
+    case 'enemy_planet': return nearest(s.planets, q => q.owner >= 0 && q.owner !== o.side, p)
     case 'always': return o
-    case 'planet': { const home = s.planets[o.side], q = s.planets.filter(q => q.id > 1).sort((a, b) => d2(a.x, a.y, home.x, home.y) - d2(b.x, b.y, home.x, home.y) || a.id - b.id)[Math.floor(p) - 1]; return q && q.owner !== o.side ? q : null }
+    case 'planet': { const home = s.planets[o.side], q = s.planets.filter(q => q.id >= s.gambits.length).sort((a, b) => d2(a.x, a.y, home.x, home.y) - d2(b.x, b.y, home.x, home.y) || a.id - b.id)[Math.floor(p) - 1]; return q && q.owner !== o.side ? q : null }
   }
   return null
 }
@@ -172,7 +193,7 @@ function act(s, o, then, t, key) {
 
 function think(s) {
   for (const o of s.bats) { o.cx = 0; o.cy = 0; o.n = 0 }
-  for (const p of s.planets) p.pres = [0, 0]
+  for (const p of s.planets) p.pres = Array(s.gambits.length).fill(0)
   const R2 = s.planets.map(p => (p.r + NEAR) ** 2)
   for (let i = 0; i < s.N; i++) if (s.alive[i]) {
     const o = s.bats[s.bat[i]]; o.cx += s.x[i]; o.cy += s.y[i]; o.n++
@@ -183,15 +204,15 @@ function think(s) {
 
   // planets: an uncontested crowd drains then takes a planet; owned, unthreatened planets breed into the nearest battalion
   for (const p of s.planets) {
-    const [a, b] = p.pres, side = a >= 8 && !b ? 0 : b >= 8 && !a ? 1 : -1
+    const scale = (s.arena.units ?? 1200) / 1200, side = p.pres.findIndex((n, k) => n >= Math.max(1, 8 * scale) && p.pres.every((v, j) => j === k || !v))
     if (side >= 0) {
-      const rate = s.arena.capture ?? Math.min(12, 2 + p.pres[side] / 40)
+      const rate = s.arena.capture ?? Math.min(12, 2 + p.pres[side] / (40 * scale))
       if (p.owner === side) p.prog = Math.min(100, p.prog + rate)
       else if (p.owner >= 0) { p.prog -= rate; if (p.prog <= 0) { p.owner = -1; p.prog = 0; p.by = side } }
       else { if (p.by !== side) { p.by = side; p.prog = 0 } p.prog += rate; if (p.prog >= 100) { p.owner = side; p.prog = 100; p.acc = 0 } }
     }
-    if (p.owner >= 0 && !p.pres[1 - p.owner]) {
-      p.acc += p.r * PROD
+    if (p.owner >= 0 && p.pres.every((n, side) => side === p.owner || !n)) {
+      p.acc += p.r * PROD * scale
       let o = live(s, p.owner).filter(q => !q.manual && d2(q.cx, q.cy, p.x, p.y) < 140 * 140).sort((u, v) => d2(u.cx, u.cy, p.x, p.y) - d2(v.cx, v.cy, p.x, p.y) || u.id - v.id)[0]
       for (; p.acc >= 1; p.acc--) {
         if (!o) { if (live(s, p.owner).length >= MAXBATS) break; o = newBat(s, p.owner); o.cx = o.tx = p.x; o.cy = o.ty = p.y }
@@ -213,8 +234,15 @@ function think(s) {
 
   // end: a side with no units and no planets loses; at time, more planets wins, then more units
   if (!s.ended) {
-    const n = count(s), pl = owned(s), out = [0, 1].map(side => !n[side] && !pl[side])
-    if (out[0] || out[1]) s.ended = { winner: out[0] && out[1] ? null : out[0] ? 1 : 0, reason: 'wipe' }
+    const n = count(s), pl = owned(s), out = n.map((v, side) => !v && !pl[side])
+    if (s.gambits.length > 2) {
+      out.forEach((v, side) => { if (v && s.out[side] === null) s.out[side] = s.tick })
+      if (out.filter(v => !v).length <= 1 || s.tick >= s.endTick) {
+        const cmp = (a, b) => (s.out[b] ?? Infinity) - (s.out[a] ?? Infinity) || pl[b] - pl[a] || n[b] - n[a]
+        const sorted = n.map((_, side) => side).sort(cmp), ranks = n.map((_, side) => 1 + sorted.filter(other => cmp(other, side) < 0).length)
+        s.ended = { winner: ranks.filter(r => r === 1).length === 1 ? ranks.indexOf(1) : null, reason: out.filter(v => !v).length <= 1 ? 'wipe' : 'time', ranks }
+      }
+    } else if (out[0] || out[1]) s.ended = { winner: out[0] && out[1] ? null : out[0] ? 1 : 0, reason: 'wipe' }
     else if (s.tick >= s.endTick) s.ended = { winner: pl[0] !== pl[1] ? (pl[0] > pl[1] ? 0 : 1) : n[0] !== n[1] ? (n[0] > n[1] ? 0 : 1) : null, reason: 'time' }
   }
 }
@@ -267,8 +295,8 @@ export function step(s) {
   }
 }
 
-export const count = s => { const n = [0, 0]; for (let i = 0; i < s.N; i++) if (s.alive[i]) n[s.side[i]]++; return n }
-export const owned = s => [0, 1].map(side => s.planets.filter(p => p.owner === side).length)
+export const count = s => { const n = Array(s.gambits.length).fill(0); for (let i = 0; i < s.N; i++) if (s.alive[i]) n[s.side[i]]++; return n }
+export const owned = s => s.gambits.map((_, side) => s.planets.filter(p => p.owner === side).length)
 export const hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.N; i++) { h = Math.imul(h ^ (s.alive[i] ? (s.x[i] * 16) | 0 : -1), 16777619) >>> 0; h = Math.imul(h ^ (s.alive[i] ? (s.y[i] * 16) | 0 : 0), 16777619) >>> 0 } h = Math.imul(h ^ s.tick, 16777619) >>> 0; for (const p of s.planets) h = Math.imul(h ^ p.owner, 16777619) >>> 0; return h }
 
 export const MAX_GAMBITS = 10
@@ -291,11 +319,11 @@ export function checkGambits(list) {
 export function applyInput(s, side, input) {
   const fail = error => ({ ok: false, error })
   if (s.ended) return fail('match ended')
-  if ((side !== 0 && side !== 1) || !input || typeof input !== 'object' || Array.isArray(input)) return fail('invalid input or side')
+  if ((!Number.isInteger(side) || side < 0 || side >= s.gambits.length) || !input || typeof input !== 'object' || Array.isArray(input)) return fail('invalid input or side')
   const keys = Object.keys(input)
   if (keys.length !== 1 || !['gambits', 'toggle', 'order', 'flank', 'detach', 'release', 'surrender'].includes(keys[0])) return fail('send exactly one input')
   const key = keys[0], arg = input[key]
-  if (key === 'surrender') { if (arg !== true) return fail('invalid surrender'); s.ended = { winner: 1 - side, reason: 'surrender' }; return { ok: true } }
+  if (key === 'surrender') { if (s.gambits.length > 2) return fail('no surrender with more than two camps'); if (arg !== true) return fail('invalid surrender'); s.ended = { winner: 1 - side, reason: 'surrender' }; return { ok: true } }
   if (key === 'gambits') { const error = checkGambits(arg); if (error) return fail(error); setDoctrine(s, side, arg); return { ok: true } }
   if (key === 'toggle') { if (!Number.isInteger(arg) || !s.gambits[side][arg]) return fail('no such gambit'); const r = s.gambits[side][arg]; r.on = r.on === false; for (const b of live(s, side)) b.key = ''; return { ok: true } }
   const id = key === 'order' || key === 'detach' ? arg?.bat : arg
@@ -328,7 +356,7 @@ export function snapshot(s) {
     d.setUint8(p + 24, s.role[i]); d.setUint16(p + 25, s.bat[i], true)
   }
   let binary = ''; for (const b of bytes) binary += String.fromCharCode(b)
-  return { seed: s.seed, opts: structuredClone(s.opts), ...(Object.keys(s.arena).length && { arena: structuredClone(s.arena) }), tick: s.tick, rng: s.rng, endTick: s.endTick, ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
+  return { seed: s.seed, opts: structuredClone(s.opts), ...(Object.keys(s.arena).length && { arena: structuredClone(s.arena) }), tick: s.tick, rng: s.rng, endTick: s.endTick, ...(s.out && { out: structuredClone(s.out) }), ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
 }
 export function restore(data) {
   if (typeof data === 'string') data = JSON.parse(data)
@@ -342,6 +370,7 @@ export function restore(data) {
     s.role[i] = d.getUint8(p + 24); s.bat[i] = d.getUint16(p + 25, true)
   }
   for (const k of ['tick','rng','endTick','ended','bats','planets','gambits','opts']) s[k] = structuredClone(data[k])
+  if (s.out) s.out = structuredClone(data.out)
   return s
 }
 export const visible = (s, side, x, y) => live(s, side).some(b => d2(b.cx, b.cy, x, y) <= 150 ** 2) || s.planets.some(p => p.owner === side && d2(p.x, p.y, x, y) <= 80 ** 2)
@@ -353,10 +382,11 @@ export function view(s, side) {
     for (let i = 0; i < s.N; i++) if (s.alive[i] && s.bat[i] === b.id) roles[ROLES[s.role[i]].name]++
     return { id: b.id, x: b.cx, y: b.cy, n: b.n, roles, tx: b.tx, ty: b.ty, manual: b.manual, rule: b.rule, ruleText: !b.manual && b.rule >= 0 && s.gambits[side][b.rule] ? describe(s.gambits[side][b.rule]) : null, fighting: fighting(s, b) }
   })
-  return { tick: s.tick, secondsLeft: Math.max(0, (s.endTick - s.tick) / TPS), ended: s.ended ? { reason: s.ended.reason, result: s.ended.winner === null ? 'draw' : s.ended.winner === side ? 'won' : 'lost' } : null,
-    totals: { you: units[side], enemy: units[1-side], planets: { you: planets[side], enemy: planets[1-side] } }, battalions,
-    enemies: live(s, 1-side).filter(b => visible(s, side, b.cx, b.cy)).map(b => ({ id: b.id, x: b.cx, y: b.cy, n: b.n, fighting: fighting(s, b) })),
-    planets: s.planets.map(p => ({ id: p.id, x: p.x, y: p.y, r: p.r, owner: p.owner < 0 ? null : p.owner === side ? 'you' : 'enemy', capture: progress(s, side, p).prog })), gambits: structuredClone(s.gambits[side]), perRule: s.gambits[side].map((_, i) => battalions.filter(b => !b.manual && b.rule === i).length) }
+  const multi = s.gambits.length > 2
+  return { ...(multi && { you: side }), tick: s.tick, secondsLeft: Math.max(0, (s.endTick - s.tick) / TPS), ended: s.ended ? { reason: s.ended.reason, result: s.ended.winner === null ? 'draw' : s.ended.winner === side ? 'won' : 'lost', ...(multi && { rank: s.ended.ranks[side] }) } : null,
+    totals: { you: units[side], enemy: multi ? units.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : units[1-side], planets: { you: planets[side], enemy: multi ? planets.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : planets[1-side] }, ...(multi && { camps: units.map((n, k) => ({ side: k, units: n, planets: planets[k] })) }) }, battalions,
+    enemies: foesOf(s, side).filter(b => visible(s, side, b.cx, b.cy)).map(b => ({ id: b.id, x: b.cx, y: b.cy, n: b.n, fighting: fighting(s, b), ...(multi && { side: b.side }) })),
+    planets: s.planets.map(p => ({ id: p.id, x: p.x, y: p.y, r: p.r, owner: p.owner < 0 ? null : p.owner === side ? 'you' : 'enemy', capture: progress(s, side, p).prog, ...(multi && { side: p.owner < 0 ? null : p.owner }) })), gambits: structuredClone(s.gambits[side]), perRule: s.gambits[side].map((_, i) => battalions.filter(b => !b.manual && b.rule === i).length) }
 }
 export const rules = () => ({ conditions: structuredClone(CONDITIONS), actions: Object.fromEntries(Object.entries(ACTIONS).map(([k, doc]) => [k, { doc }])) })
 export const describe = r => `${r.on === false ? '(off) ' : ''}IF ${r.if}${r.p !== undefined ? `(${r.p})` : ''} → ${r.then}`

@@ -17,6 +17,7 @@ export function build() {
   renameSync(`${BIN}.${process.pid}`, BIN)
 }
 function line(id, job) {
+  if (job.sides.length !== 2 || job.arena?.sides > 2 || job.arena?.units != null) throw new Error('native simulator supports exactly two camps with default units')
   const a = job.arena ?? {}, list = side => {
     const error = checkGambits(side.gambits); if (error) throw new Error(error)
     const on = side.gambits.filter(r => r.on !== false)
@@ -26,6 +27,7 @@ function line(id, job) {
 }
 // run(jobs) → results in job order; stops feeding when stop() turns true (unplayed jobs stay undefined)
 export async function run(jobs, threads = +process.env.THREADS || 8, stop = () => false) {
+  jobs.forEach((job, i) => line(i, job))
   build()
   const out = new Array(jobs.length); let next = 0
   await Promise.all(Array.from({ length: Math.min(threads, jobs.length) }, () => new Promise((ok, ko) => {

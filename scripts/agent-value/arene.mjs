@@ -4,11 +4,13 @@
 // node scripts/agent-value/arene.mjs exploit <variant> [tries] [maps]  what a short search on one map finds against the best list
 // node scripts/agent-value/arene.mjs prepare <variant> [maps]          what one minute of simulation on a new map is worth when the fight draw stays hidden
 // node scripts/agent-value/arene.mjs report  [variant ...]             tables from the files above
-// Files: docs/agent-value/raw/arene/<variant>.<step>.json. SECONDS_PER_ROUND (180) and THREADS (8) come from the environment.
+// Files: docs/agent-value/raw/arene/<variant>.<step>.json. SECONDS_PER_ROUND (180), UNITS (per side; other sizes than 1200 play on sim.js, not the C port) and THREADS (8) come from the environment.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { ACTIONS, CONDITIONS, describe } from '../../sim.js'
 import { run } from './native/native.mjs'
+import { run as runJs } from './arena.mjs'
 import { SETS } from './strategies.mjs'
 
 export const VARIANTS = { // sim.js createMatch options.arena
@@ -23,8 +25,8 @@ export const VARIANTS = { // sim.js createMatch options.arena
   cible: {}, // a tenth condition, `planet`: the p-th planet counted from home, so a list can name a place on the map
 }
 const isRace = v => v.startsWith('race') || v === 'renforts'
-const BREEDS = ['runner', 'grunt', 'tank'], SECONDS = +process.env.SECONDS_PER_ROUND || 180
-const DIR = fileURLToPath(new URL('../../docs/agent-value/raw/arene/', import.meta.url)), tag = SECONDS === 180 ? '' : `-${SECONDS}s`
+const BREEDS = ['runner', 'grunt', 'tank'], SECONDS = +process.env.SECONDS_PER_ROUND || 180, UNITS = +process.env.UNITS || 0
+const DIR = fileURLToPath(new URL('../../docs/agent-value/raw/arene/', import.meta.url)), tag = (SECONDS === 180 ? '' : `-${SECONDS}s`) + (UNITS ? `-u${UNITS}` : '')
 const file = (v, step) => `${DIR}${v}${step === 'search' ? '' : tag}.${step}.json`
 const load = (v, step) => JSON.parse(readFileSync(file(v, step), 'utf8'))
 const save = (v, step, data) => { mkdirSync(DIR, { recursive: true }); writeFileSync(file(v, step), JSON.stringify(data) + '\n') }
@@ -53,10 +55,13 @@ function mutate(bot) {
   }
   return b
 }
+// One placement per game. The runs without UNITS share a placement between all lists on a map (the 3-round table needs it), so their same-winner rate rests on 40 placements only.
+export const rollOf = (seed, draw) => createHash('sha256').update(`${seed}:${draw}`).digest().readUInt32BE(0) || 1
 // games = [{ a, b, seed, flip, roll }] → points of a. flip = 1: a plays the right-hand side.
 async function points(variant, games) {
-  const jobs = games.map(g => ({ seed: g.seed, seconds: SECONDS, arena: { ...VARIANTS[variant], ...(g.roll !== undefined && { roll: g.roll }) }, sides: g.flip ? [g.b, g.a] : [g.a, g.b] }))
-  return (await run(jobs)).map((r, k) => r.winner === null ? 0.5 : r.winner === games[k].flip ? 1 : 0)
+  const small = UNITS && UNITS !== 1200
+  const jobs = games.map(g => ({ seed: g.seed, seconds: SECONDS, arena: { ...VARIANTS[variant], ...(small && { units: UNITS }), ...(g.roll !== undefined && { roll: g.roll }) }, sides: g.flip ? [g.b, g.a] : [g.a, g.b] }))
+  return (await (small ? runJs : run)(jobs)).map((r, k) => r.winner === null ? 0.5 : r.winner === games[k].flip ? 1 : 0)
 }
 // Equilibrium mix of a score matrix (M[i][j] = score of i against j), by fictitious play.
 export function equilibrium(M, rounds = 20000) {
@@ -100,7 +105,7 @@ async function tensor(variant, lists, maps) {
   const all = load(isRace(variant) ? 'race' : variant, 'search').pool, byMean = [...all].sort((a, b) => b.mean - a.mean)
   const pool = distinct([...all.filter(b => b.mix >= 0.05), ...byMean]).slice(0, lists), seeds = Array.from({ length: maps }, (_, k) => 1000 + k), games = []
   for (let i = 0; i < pool.length; i++) for (let j = 0; j <= i; j++) for (const seed of seeds) for (const flip of i === j ? [0] : [0, 1]) for (const draw of [0, 1]) games.push({ i, j, seed, flip, draw })
-  const res = await points(variant, games.map(g => ({ a: pool[g.i], b: pool[g.j], seed: g.seed, flip: g.flip, roll: 77 + 1000 * g.draw + g.seed })))
+  const res = await points(variant, games.map(g => ({ a: pool[g.i], b: pool[g.j], seed: g.seed, flip: g.flip, roll: UNITS ? rollOf([g.seed, g.i, g.j, g.flip], g.draw) : 77 + 1000 * g.draw + g.seed })))
   const T = pool.map(() => pool.map(() => seeds.map(() => [[], []]))) // T[i][j][map][side of i][draw] = points of i
   games.forEach((g, k) => { const m = g.seed - 1000; T[g.i][g.j][m][g.flip][g.draw] = res[k]; T[g.j][g.i][m][1 - g.flip][g.draw] = 1 - res[k] })
   save(variant, 'tensor', { variant, seconds: SECONDS, seeds, pool, T }); console.log(variant, 'tensor', games.length, 'rounds')
@@ -155,10 +160,10 @@ export function analyse({ pool, T, seeds }) {
 }
 function report(names) {
   const f = x => x.toFixed(2)
-  for (const v of names) for (const s of [75, 180, 300]) {
-    const path = `${DIR}${v}${s === 180 ? '' : `-${s}s`}`; if (!existsSync(`${path}.tensor.json`)) continue
+  for (const v of names) for (const [s, u] of [[75], [180], [300], [180, 1200], [180, 300], [180, 60], [180, 12]]) {
+    const path = `${DIR}${v}${s === 180 ? '' : `-${s}s`}${u ? `-u${u}` : ''}`; if (!existsSync(`${path}.tensor.json`)) continue
     const data = JSON.parse(readFileSync(`${path}.tensor.json`, 'utf8')), a = analyse(data)
-    console.log(`\n## ${v}, rounds of ${s} s, ${data.seeds.length} maps x 2 sides x 2 draws\nchampion ${a.champion}: ${a.list}\nmean ${f(a.mean)}, worst matchup ${f(a.worst)}, best answer to it (cross-checked) ${f(a.answer)}\nequilibrium ${a.mix.map(x => x.join(' ')).join(', ')}\ncycles ${a.cycles.length}: ${a.cycles.slice(0, 4).join(' | ')}\nsame winner after a new draw ${f(a.sameWinner)}, between lists of equal strength ${f(a.sameWinnerClose)}\n3 rounds: ${Object.entries(a.rounds3).map(([k, x]) => `${k} ${f(x)}`).join(', ')}`)
+    console.log(`\n## ${v}, rounds of ${s} s, ${u ?? 1200} units per side, ${data.seeds.length} maps x 2 sides x 2 draws\nchampion ${a.champion}: ${a.list}\nmean ${f(a.mean)}, worst matchup ${f(a.worst)}, best answer to it (cross-checked) ${f(a.answer)}\nequilibrium ${a.mix.map(x => x.join(' ')).join(', ')}\ncycles ${a.cycles.length}: ${a.cycles.slice(0, 4).join(' | ')}\nsame winner after a new draw ${f(a.sameWinner)}, between lists of equal strength ${f(a.sameWinnerClose)}${u ? '' : `\n3 rounds: ${Object.entries(a.rounds3).map(([k, x]) => `${k} ${f(x)}`).join(', ')}`}`)
     console.log(['', ...a.order.map(i => data.pool[i].name)].join('\t')); for (const i of a.order) console.log([data.pool[i].name, ...a.order.map(j => i === j ? '-' : f(a.S[i][j]))].join('\t'))
     if (existsSync(`${path}.exploit.json`)) { const e = JSON.parse(readFileSync(`${path}.exploit.json`, 'utf8')), at = e.foundAt.sort((x, y) => x - y); console.log(`search on one map: beaten on ${at.length}/${e.maps} maps within ${e.tries} tries, median try ${at[at.length >> 1]}, ${f(e.winRate)} of tries win; same list on a new draw ${f(e.sameListNewDraw)}, against another opponent ${f(e.sameListOtherOpponent)}`) }
     if (existsSync(`${path}.prepare.json`)) { const e = JSON.parse(readFileSync(`${path}.prepare.json`, 'utf8')); console.log(`one minute of preparation, hidden draw, ${e.maps} maps: ${f(e.seen)} in its own trials, ${f(e.prepared)} in the match; champion against itself ${f(e.champion)}`) }

@@ -3,30 +3,30 @@
 // seeing exactly what an agent sees (sim.view, fogged). Scripts are looked up by name in strategies.mjs so workers can load them.
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
 import { availableParallelism } from 'node:os'
-import { createMatch, applyInput, step, view, count, owned, TPS, checkGambits } from '../../sim.js'
+import { createMatch, applyInput, step, view, count, owned, TPS, checkGambits, ROLES, hash } from '../../sim.js'
 import { SCRIPTS } from './strategies.mjs'
 
-export function playMatch({ seed, minutes = 5, planets = 17, sides }) {
-  const s = createMatch(seed, { minutes, planets }), edits = [0, 0], memo = [{}, {}]
+export function playMatch({ seed, minutes = 5, planets = 17, sides, arena, seconds }) {
+  const s = createMatch(seed, { minutes, planets, arena: { ...arena, ...(seconds && { seconds }), ...(sides.length > 2 && { sides: sides.length }), ...(sides.some(x => x.breed) && { breed: sides.map(x => ROLES.findIndex(r => r.name === x.breed) < 0 ? null : ROLES.findIndex(r => r.name === x.breed)) }) } }), edits = sides.map(() => 0), memo = sides.map(() => ({}))
   sides.forEach((side, k) => { const r = applyInput(s, k, { gambits: side.gambits }); if (!r.ok) throw new Error(`side ${k}: ${r.error}`) })
   const scripts = sides.map(side => side.script ? SCRIPTS[side.script] : null)
   let lead = null, leadChanges = 0
   while (!s.ended) {
     step(s)
     if (s.tick % TPS) continue
-    for (let k = 0; k < 2; k++) if (scripts[k]) {
+    for (let k = 0; k < sides.length; k++) if (scripts[k]) {
       const next = scripts[k](view(s, k), memo[k], sides[k].arg)
       if (next) { const e = checkGambits(next); if (e) throw new Error(`${sides[k].script}: ${e}`); applyInput(s, k, { gambits: next }); edits[k]++ }
     }
-    const pl = owned(s), now = pl[0] > pl[1] ? 0 : pl[1] > pl[0] ? 1 : lead
+    const pl = owned(s), max = Math.max(...pl), leaders = pl.map((n, k) => n === max ? k : -1).filter(k => k >= 0), now = leaders.length === 1 ? leaders[0] : lead
     if (now !== lead && lead !== null) leadChanges++
     lead = now
   }
-  return { seed, winner: s.ended.winner, reason: s.ended.reason, t: s.tick / TPS, units: count(s), planets: owned(s), edits, leadChanges }
+  return { seed, winner: s.ended.winner, reason: s.ended.reason, t: s.tick / TPS, units: count(s), planets: owned(s), edits, leadChanges, ...(s.ended.ranks && { ranks: s.ended.ranks }), hash: hash(s) }
 }
 
 // run(jobs) → results in job order. job = { seed, minutes, planets, sides }
-export async function run(jobs, threads = Math.max(1, availableParallelism() - 1)) {
+export async function run(jobs, threads = +process.env.THREADS || Math.max(1, availableParallelism() - 1)) {
   const out = new Array(jobs.length); let next = 0
   await Promise.all(Array.from({ length: Math.min(threads, jobs.length) }, () => new Promise((ok, ko) => {
     const w = new Worker(new URL(import.meta.url))

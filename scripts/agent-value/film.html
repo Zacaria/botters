@@ -1,0 +1,432 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Botters — trois camps</title>
+<body style="margin:0;background:#07080f"><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+// Film of one three-camp arena match, driven by film.mjs: prepare() plays the match and keeps a trace, frame(n) draws frame n from it alone.
+import { createMatch, applyInput, step, hash, TPS } from '/sim.js'
+
+const FPS = 30, INTRO = 7 * FPS, HOLD = FPS, OUTRO = 8 * FPS, FADE = 15
+const S = 1.53, MX = 575, MY = 540, SX = x => MX + (x - 600) * S, SY = y => MY + (y - 350) * S // world → screen
+const INK = '#ece6d6', MUTED = '#a8abc0', BG = '#07080f', SERIF = 'Gelasio, serif', SANS = '"Fira Sans", sans-serif'
+const RACES = ['coureurs', 'fantassins', 'tanks'], RACE = ['coureur', 'fantassin', 'tank']
+const CAMPS = [
+  { list: 'base6', col: '#ff5096', name: 'Rose', of: 'de Rose', title: 'L’Essaim', race: 0, rules: ['Attaque les groupes ennemis proches jusqu’à 1,5 fois sa taille.', 'Jusqu’à 3 fois sa taille, il les prend de flanc.', 'Une de ses planètes menacée ? Il se scinde et une moitié part en conquérir une autre.', 'Sinon : planètes libres, puis ennemies.'] },
+  { list: 'base2', col: '#3c8cff', name: 'Bleu', of: 'de Bleu', title: 'Les Corsaires', race: 1, rules: ['Fonce sur les groupes proches jusqu’à 1,5 fois sa taille.', 'Plus gros que ça ? Il le contourne et frappe de côté.', 'Sinon : planètes libres, puis ennemies.', 'N’a aucune règle pour défendre les siennes.'] },
+  { list: 'pincer', col: '#ffc23c', name: 'Ambre', of: 'd’Ambre', title: 'Le Bastion', race: 2, rules: ['Défend d’abord : une planète menacée passe avant tout.', 'Attaque les groupes proches jusqu’à 3 fois sa taille.', 'Face à encore plus gros, il contourne.', 'Sinon : planètes libres, puis ennemies.'] },
+]
+const c = document.getElementById('c'), g = c.getContext('2d', { willReadFrequently: true })
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const rng = seed => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+const rgba = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))},${a})`
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16)
+let T // the trace of the match
+
+// ---------- the match, played once ----------
+function prepare({ seed, roll, units }, pool) {
+  const s = createMatch(seed, { planets: 17, arena: { sides: 3, units, seconds: 180, counter: 1.5, late: true, roll, breed: CAMPS.map(k => k.race) } })
+  CAMPS.forEach((k, i) => applyInput(s, i, { gambits: pool.find(b => b.name === k.list).gambits }))
+  const N = s.N, len = s.endTick + 1, XY = new Int16Array(len * N * 2), M = new Uint8Array(len * N), B = new Uint16Array(len * N), thinks = [], deaths = [], secs = []
+  const keep = () => {
+    const t = s.tick
+    for (let i = 0; i < N; i++) if (s.alive[i]) { const k = t * N + i; XY[2 * k] = s.x[i] * 16; XY[2 * k + 1] = s.y[i] * 16; M[k] = 1 + s.role[i]; B[k] = s.bat[i] }
+    deaths[t] = []
+    if (t) for (let i = 0; i < N; i++) { const a = (t - 1) * N + i, b = t * N + i; if (M[a] && (!M[b] || Math.abs(XY[2 * a] - XY[2 * b]) + Math.abs(XY[2 * a + 1] - XY[2 * b + 1]) > 160)) deaths[t].push([XY[2 * a] / 16, XY[2 * a + 1] / 16, s.side[i]]) }
+    if (t % 10 === 0) thinks[t / 10] = { planets: s.planets.map(p => ({ owner: p.owner, prog: p.prog, by: p.by })), bats: s.bats.map(o => ({ side: o.side, tx: o.tx, ty: o.ty, via: o.via[0] && { ...o.via[0] } })) }
+    if (t % TPS === 0) {
+      const pl = [0, 0, 0], n = [0, 0, 0], roles = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
+      for (const p of s.planets) if (p.owner >= 0) pl[p.owner]++
+      for (let i = 0; i < N; i++) if (s.alive[i]) { n[s.side[i]]++; roles[s.side[i]][s.role[i]]++ }
+      secs[t / TPS] = { pl, n, roles }
+    }
+  }
+  keep()
+  while (!s.ended) { step(s); keep() }
+  T = { N, side: s.side.slice(), planets: s.planets.map(p => ({ x: p.x, y: p.y, r: p.r })), XY, M, B, thinks, deaths, secs, end: s.tick, ended: s.ended, out: s.out, hash: hash(s) }
+  story(); timeline(); feed(); paintStatic()
+  return { frames: INTRO + T.ticks.length + OUTRO, hash: T.hash, winner: s.ended.winner, ranks: s.ended.ranks, reason: s.ended.reason, ticks: s.tick, turn: T.turn, sentence: T.sentence, slow: T.slowFrames, events: T.events.map(e => `${mmss(e.t / TPS)} @${(e.f / FPS).toFixed(1)}s ${e.text}`) }
+}
+const soleLeader = pl => { const m = Math.max(...pl), l = pl.indexOf(m); return pl.lastIndexOf(m) === l ? l : null }
+
+// Turning point = the second the winner took the lead for good; the victory sentence only states measured facts.
+function story() {
+  const { secs, ended } = T, last = secs.length - 1, w = ended.winner, end = secs[last]
+  let turn = last; while (turn > 0 && soleLeader(secs[turn - 1].pl) === w) turn--
+  if (soleLeader(end.pl) !== w) turn = null
+  T.turn = turn
+  if (w === null) { T.sentence = 'Personne ne l’emporte : les camps finissent à égalité.'; return }
+  const second = T.ended.ranks.findIndex((r, k) => k !== w && r === 2), a = CAMPS[w], left = turn === null ? 0 : Math.round(T.end / TPS - turn)
+  let prev = null, since = 0; for (let t = (turn ?? 0) - 1; t > 0 && prev === null; t--) { const l = soleLeader(secs[t].pl); if (l !== null && l !== w) prev = l }
+  if (prev !== null) { since = turn - 1; while (since > 0 && [prev, null].includes(soleLeader(secs[since - 1].pl))) since-- }
+  const melted = prev !== null && end.n[prev] < secs[since].n[prev] / 2
+  if (ended.reason === 'wipe') T.sentence = `${a.name} l’emporte par élimination : ses deux adversaires n’ont plus ni vaisseaux ni planètes à ${mmss(T.end / TPS)}.`
+  else if (turn === null) T.sentence = `À égalité de planètes au gong, ${a.name} l’emporte au nombre de vaisseaux : ${end.n[w]} contre ${end.n[second]}.`
+  else if (melted) T.sentence = `${CAMPS[prev].name} menait avec ${Math.max(...secs.slice(since, turn).map(x => x.pl[prev]))} planètes, mais sa flotte est tombée de ${secs[since].n[prev]} à ${end.n[prev]} vaisseaux : ${a.name} l’a dépassé à ${left} secondes du gong.`
+  else T.sentence = `${a.name} a pris la tête à ${left} secondes du gong et gagne avec ${end.pl[w]} planètes contre ${end.pl[second]}.`
+}
+
+// Video frame → game tick: 3× speed, easing to 1.5× around the turning point.
+function timeline() {
+  const ticks = [], a = ((T.turn ?? -100) - 5) * TPS, b = ((T.turn ?? -100) + 5) * TPS, ramp = 2 * TPS, slow = t => clamp(Math.min(t - a + ramp, b + ramp - t) / ramp)
+  T.slowFrames = []
+  for (let t = 0; t < T.end; t += (3 - 1.5 * slow(t)) * TPS / FPS) { if (slow(t) > 0.5) T.slowFrames.push(INTRO + ticks.length); ticks.push(t) }
+  for (let i = 0; i <= HOLD; i++) ticks.push(T.end)
+  T.ticks = ticks
+}
+
+// Events come from state changes; the most important ones win a slot, at most one every 1.2 s of film.
+function feed() {
+  const { thinks, secs, planets } = T, all = [], add = (t, prio, side, text, planet) => all.push({ t, prio, side, text, planet })
+  for (let k = 1; k < thinks.length; k++) thinks[k].planets.forEach((p, i) => {
+    const was = thinks[k - 1].planets[i].owner, t = k * 10, now = p.owner
+    if (was === now) return
+    const whose = i < 3 ? (now === i ? 'reprend sa planète mère' : `prend la planète mère ${CAMPS[i].of}`) : null
+    if (now >= 0) add(t, i <= 3 ? 3 : 1, now, `${CAMPS[now].name} ${i === 3 ? 'prend la planète centrale' : whose ?? 'conquiert une planète'}`, i)
+    else add(t, i <= 3 ? 3 : 0.8, p.by, `${CAMPS[p.by].name} neutralise ${i === 3 ? 'la planète centrale' : i < 3 ? (i === p.by ? 'sa planète mère' : `la planète mère ${CAMPS[i].of}`) : `une planète ${CAMPS[was].of}`}`, i)
+  })
+  let lead = null
+  for (let t = 1; t < secs.length; t++) {
+    const l = soleLeader(secs[t].pl)
+    if (l !== null && l !== lead && secs.slice(t, t + 3).every(x => soleLeader(x.pl) === l)) { add(t * TPS, 4, l, `${CAMPS[l].name} passe en tête : ${secs[t].pl[l]} planètes`); lead = l }
+  }
+  const lost = [-99, -99, -99]
+  for (let t = 20; t < secs.length; t++) for (let k = 0; k < 3; k++) {
+    const before = secs[t - 10].n[k], now = secs[t].n[k]
+    if (before >= T.N / 30 && now <= before / 2 && t - lost[k] > 20) { add(t * TPS, 3.5, k, `${CAMPS[k].name} perd la moitié de sa flotte : ${before} → ${now}`); lost[k] = t }
+  }
+  T.out?.forEach((t, k) => t !== null && add(t, 5, k, `${CAMPS[k].name} est éliminé`))
+  let dead = 0
+  for (let t = 1; t <= T.end; t++) if ((dead += T.deaths[t].length) > T.N / 15) { add(t, 3.2, null, 'Première grande bataille : les trois armées se heurtent'); break }
+  const frameOf = t => INTRO + T.ticks.findIndex(x => x >= t), kept = []
+  for (const e of all.sort((a, b) => b.prio - a.prio || a.t - b.t)) { // the ones that explain the score may wait up to 3 s for a slot, the others are dropped
+    const at = frameOf(e.t), taken = f => kept.some(o => Math.abs(o.f - f) < 1.2 * FPS)
+    let f = at; while (e.prio >= 3 && taken(f) && f - at < 3 * FPS) f++
+    if (!taken(f)) kept.push({ ...e, f })
+  }
+  T.events = kept.sort((a, b) => a.f - b.f)
+}
+
+// ---------- prerendered art ----------
+function paintStatic() {
+  const bg = canvas(1920, 1080), x = bg.getContext('2d'), r = rng(7)
+  const grad = x.createRadialGradient(MX, MY, 60, MX, MY, 1100); grad.addColorStop(0, '#10132a'); grad.addColorStop(0.6, '#090a15'); grad.addColorStop(1, '#05060b')
+  x.fillStyle = grad; x.fillRect(0, 0, 1920, 1080)
+  const lattice = Array.from({ length: 4096 }, r), at = (i, j) => lattice[((j & 63) << 6) | (i & 63)], sm = t => t * t * (3 - 2 * t)
+  const noise = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = sm(u - i), b = sm(v - j); return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b }
+  for (let py = 0; py < 1080; py += 3) for (let px = 0; px < 1920; px += 3) { // ordered-dithered nebula
+    const v = noise(px / 260, py / 260) * 0.65 + noise(px / 90 + 9, py / 90 + 9) * 0.35, d = clamp((v - 0.48) * 2.2)
+    if (d > BAYER[((py / 3) % 4) * 4 + (px / 3) % 4]) { x.fillStyle = noise(px / 500 + 20, py / 500) > 0.5 ? '#1b1b3d' : '#132637'; x.fillRect(px, py, 2, 2) }
+  }
+  for (let i = 0; i < 520; i++) { const s = r() < 0.05 ? 3 : r() < 0.3 ? 2 : 1; x.fillStyle = `rgba(226,224,240,${0.12 + r() * 0.38})`; x.fillRect(Math.floor(r() * 1920), Math.floor(r() * 1080), s, s) }
+  T.plain = bg
+  const map = canvas(1920, 1080), m = map.getContext('2d'); m.drawImage(bg, 0, 0)
+  m.strokeStyle = 'rgba(236,230,214,0.16)'; m.lineWidth = 1
+  for (const rad of [532, 540]) { m.beginPath(); m.arc(MX, MY, rad, 0, 7); m.stroke() }
+  for (let a = 0; a < 120; a++) { const u = Math.cos(a * Math.PI / 60), v = Math.sin(a * Math.PI / 60), l = a % 10 ? 4 : 8; m.beginPath(); m.moveTo(MX + u * 532, MY + v * 532); m.lineTo(MX + u * (532 + l), MY + v * (532 + l)); m.stroke() }
+  const shade = m.createLinearGradient(1120, 0, 1170, 0); shade.addColorStop(0, 'rgba(5,6,11,0)'); shade.addColorStop(1, 'rgba(5,6,11,0.92)')
+  m.fillStyle = shade; m.fillRect(1120, 0, 50, 1080); m.fillStyle = 'rgba(5,6,11,0.92)'; m.fillRect(1170, 0, 750, 1080)
+  T.map = map
+  // territory dots: each one remembers its nearest planet
+  T.dots = []
+  for (let j = 0; j * 11 < 1080; j++) for (let i = 0; i * 11 < 1130; i++) {
+    const px = i * 11 + (j % 2) * 5.5, py = j * 11 + 5, wx = (px - MX) / S + 600, wy = (py - MY) / S + 350
+    if ((px - MX) ** 2 + (py - MY) ** 2 > 530 ** 2) continue
+    let best = 0, bd = 1e9; T.planets.forEach((p, k) => { const d = Math.hypot(p.x - wx, p.y - wy); if (d < bd) { bd = d; best = k } })
+    const w = clamp(1.25 - bd / 125)
+    if (w > 0) T.dots.push({ x: px, y: py, k: best, w })
+  }
+  T.sprites = CAMPS.map(k => [0, 1, 2].map(role => Array.from({ length: role ? 1 : 32 }, (_, a) => glyph(role, k.col, a * Math.PI / 16))))
+  T.discs = T.planets.map(p => [-1, 0, 1, 2].map(o => disc(Math.round(p.r * S), o < 0 ? '#6d7190' : CAMPS[o].col)))
+}
+// one unit: runner = dart, grunt = disc, tank = bigger hexagon with a dark core
+function glyph(role, col, angle = 0, k = 1) {
+  k *= 1.18
+  const cv = canvas(Math.ceil(28 * k), Math.ceil(28 * k)), x = cv.getContext('2d')
+  x.translate(cv.width / 2, cv.height / 2); x.scale(k, k); x.rotate(angle); x.fillStyle = role ? col : mix(col, '#ffffff', 0.3); x.strokeStyle = 'rgba(4,5,10,0.9)'; x.lineWidth = 1.4
+  x.beginPath()
+  if (role === 0) { x.moveTo(8, 0); x.lineTo(-5.5, 4.8); x.lineTo(-2.5, 0); x.lineTo(-5.5, -4.8) }
+  else if (role === 1) x.arc(0, 0, 4.1, 0, 7)
+  else for (let i = 0; i < 6; i++) x.lineTo(6.8 * Math.cos(i * Math.PI / 3), 6.8 * Math.sin(i * Math.PI / 3))
+  x.closePath(); x.fill(); x.stroke()
+  if (role === 2) { x.fillStyle = mix(col, BG, 0.72); x.beginPath(); x.arc(0, 0, 2.3, 0, 7); x.fill() }
+  return cv
+}
+// planet: three ink tones, ordered dithering on 2 px cells, lit from the upper left
+function disc(r, col) {
+  const cv = canvas(2 * r + 2, 2 * r + 2), x = cv.getContext('2d'), tones = [mix(col, BG, 0.78), mix(col, BG, 0.45), mix(col, BG, 0.08), mix(col, '#ffffff', 0.4)]
+  x.fillStyle = tones[0]; x.beginPath(); x.arc(r + 1, r + 1, r, 0, 7); x.fill()
+  for (let j = -r; j < r; j += 2) for (let i = -r; i < r; i += 2) {
+    const u = (i + 1) / r, v = (j + 1) / r, q = u * u + v * v
+    if (q > 0.93) continue
+    const light = clamp(-0.5 * u - 0.55 * v + 0.67 * Math.sqrt(1 - q)) * 2.9, base = Math.floor(light)
+    const tone = base + (light - base > BAYER[(((j + r) / 2) % 4 | 0) * 4 + (((i + r) / 2) % 4 | 0)])
+    if (tone) { x.fillStyle = tones[Math.min(3, tone)]; x.fillRect(r + 1 + i, r + 1 + j, 2, 2) }
+  }
+  return cv
+}
+
+// ---------- one unit at a fractional tick ----------
+function pos(i, tf) {
+  const t = Math.floor(tf), k = t * T.N + i
+  if (!T.M[k]) return null
+  let x = T.XY[2 * k] / 16, y = T.XY[2 * k + 1] / 16
+  const a = tf - t, n = k + T.N
+  if (a && t < T.end && T.M[n]) { const nx = T.XY[2 * n] / 16, ny = T.XY[2 * n + 1] / 16; if (Math.abs(nx - x) + Math.abs(ny - y) < 10) { x += (nx - x) * a; y += (ny - y) * a } }
+  return [x, y, T.M[k] - 1, T.B[k]]
+}
+
+// ---------- drawing ----------
+function text(str, x, y, size, col = INK, { font = SANS, weight = 400, align = 'left' } = {}) {
+  g.font = `${weight} ${size}px ${font}`; g.fillStyle = col; g.textAlign = align; g.fillText(str, x, y)
+  return g.measureText(str).width
+}
+function wrap(str, width, size, font = SANS) {
+  g.font = `400 ${size}px ${font}`
+  const lines = ['']
+  for (const word of str.replace(/ ([?:!])/g, '\u00a0$1').split(' ')) { const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word; if (g.measureText(next).width > width && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = next }
+  return lines
+}
+const icon = (role, camp, x, y, k = 1.35) => { const s = glyph(role, CAMPS[camp]?.col ?? INK, role ? 0 : -Math.PI / 2, k); g.drawImage(s, x - s.width / 2, y - s.height / 2) }
+const pill = (x, y, w, h, fill, stroke) => { g.beginPath(); g.roundRect(x, y, w, h, h / 2); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke() } }
+const line = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke() }
+
+function territory(tf) {
+  const k = Math.floor(tf / 10), now = T.thinks[k].planets, look = now.map((p, i) => {
+    let since = k; while (since > 0 && T.thinks[since - 1].planets[i].owner === p.owner) since--
+    return { owner: p.owner, w: since ? clamp((tf - since * 10) / 30) : 1 }
+  })
+  for (let camp = 0; camp < 3; camp++) {
+    g.fillStyle = rgba(CAMPS[camp].col, 0.42); g.beginPath()
+    for (const d of T.dots) { const o = look[d.k]; if (o.owner !== camp) continue; const r = 0.5 + 2.4 * d.w * o.w; g.moveTo(d.x + r, d.y); g.arc(d.x, d.y, r, 0, 7) }
+    g.fill()
+  }
+}
+
+function battalions(tf) {
+  const stats = new Map()
+  for (let i = 0; i < T.N; i++) {
+    const p = pos(i, tf); if (!p) continue
+    let o = stats.get(p[3]); if (!o) stats.set(p[3], o = { id: p[3], side: T.side[i], n: 0, x: 0, y: 0, xx: 0 })
+    o.n++; o.x += p[0]; o.y += p[1]; o.xx += p[0] * p[0] + p[1] * p[1]
+  }
+  return [...stats.values()].map(o => {
+    const x = o.x / o.n, y = o.y / o.n, rms = Math.sqrt(Math.max(0, o.xx / o.n - x * x - y * y))
+    return { ...o, x: SX(x), y: SY(y), rad: clamp(rms * S * 1.35 + 9, 14, 82), spread: rms, order: T.thinks[Math.floor(tf / 10)].bats[o.id] }
+  }).sort((a, b) => b.n - a.n || a.id - b.id)
+}
+function intentions(bats, minN, tf) {
+  for (const o of bats) {
+    if (o.n < minN || !o.order) continue
+    const col = CAMPS[o.side].col, end = [SX(o.order.tx), SY(o.order.ty)], via = o.order.via ? [SX(o.order.via.x), SY(o.order.via.y)] : null, from = [o.x, o.y]
+    const aim = via ?? end, d = Math.hypot(aim[0] - o.x, aim[1] - o.y)
+    if (Math.hypot(end[0] - o.x, end[1] - o.y) < o.rad + 45 && !via) continue
+    const start = [o.x + (aim[0] - o.x) / (d || 1) * Math.min(o.rad, d), o.y + (aim[1] - o.y) / (d || 1) * Math.min(o.rad, d)]
+    const tail = via ?? from, a = Math.atan2(end[1] - tail[1], end[0] - tail[0]), tip = [end[0] - Math.cos(a) * 24, end[1] - Math.sin(a) * 24]
+    g.strokeStyle = rgba(col, 0.55); g.lineWidth = 2.5; g.setLineDash([3, 9]); g.lineCap = 'round'; g.lineDashOffset = -tf * 0.6
+    g.beginPath(); g.moveTo(...start); if (via) g.quadraticCurveTo(...via, ...tip); else g.lineTo(...tip); g.stroke(); g.setLineDash([])
+    line([[tip[0] - Math.cos(a - 0.55) * 13, tip[1] - Math.sin(a - 0.55) * 13], tip, [tip[0] - Math.cos(a + 0.55) * 13, tip[1] - Math.sin(a + 0.55) * 13]])
+  }
+}
+function planets(tf, frame) {
+  const state = T.thinks[Math.floor(tf / 10)].planets
+  T.planets.forEach((p, i) => {
+    const x = SX(p.x), y = SY(p.y), r = Math.round(p.r * S), { owner, prog, by } = state[i]
+    if (owner >= 0) { const halo = g.createRadialGradient(x, y, r, x, y, r + 26); halo.addColorStop(0, rgba(CAMPS[owner].col, 0.3)); halo.addColorStop(1, rgba(CAMPS[owner].col, 0)); g.fillStyle = halo; g.beginPath(); g.arc(x, y, r + 26, 0, 7); g.fill() }
+    g.drawImage(T.discs[i][owner + 1], x - r - 1, y - r - 1)
+    g.lineWidth = 2; g.strokeStyle = owner >= 0 ? CAMPS[owner].col : 'rgba(168,171,192,0.7)'; g.beginPath(); g.arc(x, y, r + 1, 0, 7); g.stroke()
+    if (i < 3) { g.strokeStyle = rgba(CAMPS[i].col, 0.75); g.setLineDash([2, 7]); g.beginPath(); g.arc(x, y, r + 14, 0, 7); g.stroke(); g.setLineDash([]) } // home
+    if (i === 3) { g.strokeStyle = 'rgba(236,230,214,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + 16, 0, 7); g.stroke(); for (let a = 0; a < 4; a++) { const u = [1, 0, -1, 0][a], v = [0, 1, 0, -1][a]; line([[x + u * (r + 12), y + v * (r + 12)], [x + u * (r + 25), y + v * (r + 25)]]) } }
+    const who = owner >= 0 ? owner : by
+    if (who >= 0 && prog > 0 && prog < 100) {
+      g.lineWidth = 5; g.strokeStyle = 'rgba(236,230,214,0.18)'; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke()
+      g.strokeStyle = CAMPS[who].col; g.beginPath(); g.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + prog / 100 * 2 * Math.PI); g.stroke()
+    }
+  })
+  // a ring opens on the planet the feed is talking about
+  for (const e of T.events) { const age = (frame - e.f) / FPS; if (e.planet === undefined || age < 0 || age > 1.4) continue; const p = T.planets[e.planet]; g.strokeStyle = rgba(CAMPS[e.side].col, 0.9 * (1 - age / 1.4)); g.lineWidth = 3; g.beginPath(); g.arc(SX(p.x), SY(p.y), p.r * S + 8 + 42 * Math.sqrt(age / 1.4), 0, 7); g.stroke() }
+}
+function units(tf) {
+  const list = []
+  for (let i = 0; i < T.N; i++) { const p = pos(i, tf); if (p) list.push([i, p]) }
+  g.lineCap = 'round'; g.lineWidth = 2.5
+  const heading = new Map()
+  for (const [i, p] of list) { // runner trails and headings
+    if (p[2]) continue
+    let q = null
+    for (let back = 4; back <= 24 && back <= tf; back += 4) { const o = pos(i, tf - back); if (!o || Math.abs(o[0] - p[0]) + Math.abs(o[1] - p[1]) > 4 * back) break; q = o; if (Math.hypot(p[0] - o[0], p[1] - o[1]) > 1.5) break }
+    const dx = q ? p[0] - q[0] : 600 - p[0], dy = q ? p[1] - q[1] : 350 - p[1], d = Math.hypot(dx, dy) || 1
+    heading.set(i, Math.round(Math.atan2(dy, dx) / (Math.PI / 16) + 32) % 32)
+    if (q && d > 1.5) { const len = Math.min(20, d * S * 1.5); g.strokeStyle = rgba(CAMPS[T.side[i]].col, 0.35); line([[SX(p[0]) - dx / d * len, SY(p[1]) - dy / d * len], [SX(p[0]), SY(p[1])]]) }
+  }
+  for (const role of [2, 1, 0]) for (const [i, p] of list) if (p[2] === role) { const s = T.sprites[T.side[i]][role][role ? 0 : heading.get(i)]; g.drawImage(s, SX(p[0]) - s.width / 2, SY(p[1]) - s.height / 2) }
+}
+function sparks(tf) {
+  const LIFE = 14
+  for (let t = Math.max(1, Math.floor(tf) - LIFE); t <= tf; t++) {
+    const age = (tf - t) / LIFE; if (age > 1) continue
+    for (const [x, y, side] of T.deaths[t]) {
+      const r = 3 + 8 * age, px = SX(x), py = SY(y)
+      g.strokeStyle = rgba(mix(CAMPS[side].col, '#ffffff', 0.6 * (1 - age)), 0.85 * (1 - age)); g.lineWidth = 1.8
+      g.beginPath(); g.moveTo(px - r, py - r); g.lineTo(px - r / 3, py - r / 3); g.moveTo(px + r / 3, py + r / 3); g.lineTo(px + r, py + r); g.moveTo(px + r, py - r); g.lineTo(px + r / 3, py - r / 3); g.moveTo(px - r / 3, py + r / 3); g.lineTo(px - r, py + r); g.stroke()
+    }
+  }
+}
+function counts(bats, minN) {
+  const placed = []
+  for (const o of bats) {
+    if (o.n < minN || o.spread > 70) continue // a stream of stragglers has no place to carry a number
+    const col = CAMPS[o.side].col
+    if (o.spread < 35) { g.strokeStyle = rgba(col, 0.45); g.lineWidth = 1.5; g.beginPath(); g.arc(o.x, o.y, o.rad, 0, 7); g.stroke() }
+    g.font = `700 24px ${SANS}`
+    const w = g.measureText(o.n).width + 20, x = clamp(o.x - w / 2, 8, 1100 - w)
+    let y = clamp(o.y - o.rad - 26, 8, 1042), k = 0
+    const hits = y => placed.some(q => x < q.x + q.w && q.x < x + w && y < q.y + 30 && q.y < y + 30)
+    while (hits(y) && k < 2) { y -= 31; k++ } // stack upwards, away from the units
+    if (hits(y) || y < 0) continue
+    placed.push({ x, y, w })
+    pill(x, y, w, 30, 'rgba(7,8,15,0.84)', rgba(col, 0.9)); text(o.n, x + w / 2, y + 23, 24, mix(col, '#ffffff', 0.35), { weight: 700, align: 'center' })
+  }
+}
+function chart(x, y, w, h, upto, labels) {
+  const { secs } = T, total = secs.length - 1, top = Math.max(...secs.flatMap(s => s.pl)), X = t => x + 30 + (w - 66) * t / total, Y = v => y + h - h * v / top
+  g.lineWidth = 1
+  for (let v = 0; v <= top; v += 2) { g.strokeStyle = 'rgba(236,230,214,0.13)'; line([[X(0), Y(v)], [X(total), Y(v)]]); text(v, x + 20, Y(v) + 8, 24, MUTED, { align: 'right' }) }
+  if (labels) for (let t = 0; t <= total; t += 60) text(mmss(t), X(t), y + h + 34, 24, MUTED, { align: 'center' })
+  if (T.turn !== null && upto >= T.turn) { g.strokeStyle = 'rgba(236,230,214,0.6)'; g.setLineDash([4, 6]); line([[X(T.turn), y - 8], [X(T.turn), y + h]]); g.setLineDash([]) }
+  const n = Math.floor(upto), ends = []
+  for (let k = 0; k < 3; k++) {
+    const pts = []; for (let t = 0; t <= n; t++) { pts.push([X(t), Y(secs[t].pl[k]) + (k - 1) * 4]); if (t < n) pts.push([X(t + 1), Y(secs[t].pl[k]) + (k - 1) * 4]) }
+    pts.push([X(upto), Y(secs[n].pl[k]) + (k - 1) * 4])
+    g.strokeStyle = CAMPS[k].col; g.lineWidth = 3.5; g.lineJoin = 'round'; line(pts); ends.push(pts.at(-1))
+  }
+  ends.forEach(([px, py], k) => { g.fillStyle = CAMPS[k].col; g.beginPath(); g.arc(px, py, 6, 0, 7); g.fill() })
+}
+function triangle(x, y, size, camp = false) { // runner beats tank beats grunt beats runner
+  let cx = x
+  for (const [i, role] of [0, 2, 1, 0].entries()) {
+    icon(role, camp ? role : -1, cx + size * 0.4, y - size * 0.33, size / 20)
+    cx += size + 4 + text(RACE[role], cx + size + 4, y, size, INK, { weight: 500 }) + 10
+    if (i < 3) cx += text('bat', cx, y, size, MUTED) + 16
+  }
+  return cx - x
+}
+const badge = r => r === 1 ? '1er' : `${r}e`
+
+function panel(tf, frame) {
+  const sec = tf / TPS, n = Math.floor(sec), now = T.secs[n], X = 1180, W = 710
+  text('Trois camps', X, 70, 44, INK, { font: SERIF, weight: 700 })
+  text('Au gong, le plus de planètes gagne.', X, 108, 24, MUTED)
+  text(mmss(Math.ceil((T.end - tf) / TPS)), X + W, 78, 66, INK, { align: 'right', weight: 300 })
+  text('temps restant', X + W, 112, 24, MUTED, { align: 'right' })
+  g.fillStyle = 'rgba(236,230,214,0.16)'; g.fillRect(X, 128, W, 4); g.fillStyle = INK; g.fillRect(X, 128, W * tf / T.end, 4)
+  // share of all planets
+  let bx = X
+  for (let k = 0; k < 4; k++) {
+    const v = k < 3 ? now.pl[k] : T.planets.length - now.pl[0] - now.pl[1] - now.pl[2], w = W * v / T.planets.length
+    if (!v) continue
+    g.fillStyle = k < 3 ? CAMPS[k].col : '#2b2e45'; g.fillRect(bx, 148, w - 3, 32)
+    if (w > 40) text(k < 3 || w < 105 ? v : `${v} libres`, bx + (w - 3) / 2, 173, 24, k < 3 ? BG : INK, { weight: 700, align: 'center' })
+    bx += w
+  }
+  const lead = soleLeader(now.pl)
+  CAMPS.forEach((camp, k) => {
+    const y = 196 + k * 136, out = T.out?.[k] !== null && tf >= T.out?.[k], first = lead === k
+    g.fillStyle = first ? rgba(camp.col, 0.15) : 'rgba(236,230,214,0.045)'; g.fillRect(X, y, W, 126)
+    if (first) { g.strokeStyle = camp.col; g.lineWidth = 2; g.strokeRect(X + 1, y + 1, W - 2, 124) }
+    g.fillStyle = camp.col; g.fillRect(X, y, 8, 126)
+    const nw = text(`${camp.name} · ${camp.title}`, X + 26, y + 40, 32, mix(camp.col, '#ffffff', 0.15), { font: SERIF, weight: 700 })
+    if (first || out) { const tag = out ? 'ÉLIMINÉ' : 'EN TÊTE'; pill(X + 40 + nw, y + 14, 120, 32, out ? '#2b2e45' : camp.col); text(tag, X + 100 + nw, y + 38, 24, out ? INK : BG, { weight: 700, align: 'center' }) }
+    icon(camp.race, k, X + 36, y + 68, 1.25); text(`renforts : ${RACES[camp.race]}`, X + 56, y + 76, 24, MUTED)
+    let cx = X + 36
+    for (const role of [0, 1, 2]) { icon(role, k, cx, y + 101, 1.15); cx += 16 + text(now.roles[k][role], cx + 16, y + 109, 24, INK) + 26 }
+    text(`= ${now.n[k]} vaisseaux`, cx - 8, y + 109, 24, INK, { weight: 700 })
+    text(now.pl[k], X + W - 72, y + 82, 76, INK, { weight: 700, align: 'center' })
+    text(now.pl[k] > 1 ? 'planètes' : 'planète', X + W - 72, y + 112, 24, MUTED, { align: 'center' })
+  })
+  text('Planètes tenues', X, 636, 26, INK, { font: SERIF })
+  chart(X, 654, W, 156, sec, false)
+  text('Fil de la bataille', X, 858, 26, INK, { font: SERIF })
+  const seen = T.events.filter(e => e.f <= frame).slice(-3).reverse()
+  seen.forEach((e, i) => {
+    const y = 898 + i * 38
+    g.globalAlpha = clamp(0.35 + (frame - e.f) / 12)
+    g.fillStyle = CAMPS[e.side]?.col ?? INK; g.beginPath(); g.arc(X + 8, y - 8, 7, 0, 7); g.fill()
+    text(mmss(e.t / TPS), X + 26, y, 24, MUTED); text(e.text, X + 90, y, 25, i ? MUTED : INK, { weight: i ? 400 : 700 })
+    g.globalAlpha = 1
+  })
+  g.fillStyle = 'rgba(236,230,214,0.16)'; g.fillRect(X, 1008, W, 1)
+  const tw = triangle(X, 1050, 24); text('(×1,5)', X + tw + 4, 1050, 24, MUTED)
+}
+
+function match(tf, frame) {
+  g.drawImage(T.map, 0, 0)
+  g.save(); g.beginPath(); g.rect(0, 0, 1150, 1080); g.clip()
+  territory(tf)
+  const bats = battalions(tf), minN = Math.max(4, Math.round(T.N / 250))
+  intentions(bats, minN, tf); planets(tf, frame); units(tf); sparks(tf); counts(bats, minN)
+  g.restore()
+  panel(tf, frame)
+  const a = T.slowFrames.length ? clamp(Math.min(frame - T.slowFrames[0], T.slowFrames.at(-1) - frame) / 10) : 0
+  if (a) { g.globalAlpha = a; pill(24, 24, 318, 46, 'rgba(7,8,15,0.9)', INK); text('Le tournant — au ralenti', 183, 55, 26, INK, { font: SERIF, align: 'center' }); g.globalAlpha = 1 }
+}
+
+function intro() {
+  g.drawImage(T.plain, 0, 0)
+  text('Trois camps, une guerre', 960, 112, 72, INK, { font: SERIF, weight: 700, align: 'center' })
+  text('Chacun suit ses propres règles, sans personne aux commandes. Trois minutes.', 960, 164, 30, MUTED, { align: 'center' })
+  CAMPS.forEach((camp, k) => {
+    const x = 80 + k * 600, w = 560
+    g.fillStyle = 'rgba(7,8,15,0.8)'; g.fillRect(x, 214, w, 608); g.fillStyle = camp.col; g.fillRect(x, 214, w, 8)
+    const r = rng(11 + k) // a small squadron of the camp's reinforcement type
+    for (let i = 0; i < 34; i++) { const a = r() * 6.283, d = Math.sqrt(r()); icon(camp.race, k, x + w - 92 + Math.cos(a) * d * 62, 296 + Math.sin(a) * d * 46, 1.1) }
+    text(camp.name, x + 32, 302, 66, camp.col, { font: SERIF, weight: 700 })
+    text(camp.title, x + 32, 348, 34, INK, { font: SERIF })
+    icon(camp.race, k, x + 46, 385, 1.7); text(`Renforts : ${RACES[camp.race]}`, x + 72, 394, 28, INK, { weight: 700 })
+    let y = 456
+    for (const rule of camp.rules) {
+      g.fillStyle = camp.col; g.fillRect(x + 32, y - 14, 10, 10)
+      for (const l of wrap(rule, w - 92, 28)) { text(l, x + 60, y, 28, INK); y += 36 }
+      y += 18
+    }
+  })
+  text('Qui bat qui : des dégâts multipliés par 1,5', 960, 884, 30, MUTED, { font: SERIF, align: 'center' })
+  const w = triangle(-2000, 0, 40); triangle(960 - w / 2, 946, 40, true)
+  text('Les armées de départ sont mélangées. Ensuite, chaque planète tenue produit le type de son camp.', 960, 1006, 28, INK, { align: 'center' })
+  text('Après trois minutes, le camp qui tient le plus de planètes gagne.', 960, 1048, 28, INK, { weight: 700, align: 'center' })
+}
+
+function outro() {
+  g.drawImage(T.plain, 0, 0)
+  const { winner, ranks } = T.ended, end = T.secs.at(-1), order = [0, 1, 2].sort((a, b) => ranks[a] - ranks[b])
+  text(winner === null ? 'Match nul' : `Victoire ${CAMPS[winner].of}`, 960, 126, 80, winner === null ? INK : CAMPS[winner].col, { font: SERIF, weight: 700, align: 'center' })
+  let y = 180
+  for (const l of wrap(T.sentence, 1150, 34, SERIF)) { text(l, 960, y + 14, 34, INK, { font: SERIF, align: 'center' }); y += 46 }
+  order.forEach((k, i) => {
+    const top = 302 + i * 122, camp = CAMPS[k]
+    g.fillStyle = i ? 'rgba(7,8,15,0.8)' : rgba(camp.col, 0.18); g.fillRect(360, top, 1200, 106); g.fillStyle = camp.col; g.fillRect(360, top, 10, 106)
+    text(badge(ranks[k]), 440, top + 74, 58, INK, { font: SERIF, weight: 700, align: 'center' })
+    const nw = text(camp.name, 530, top + 68, 48, camp.col, { font: SERIF, weight: 700 })
+    text(camp.title, 554 + nw, top + 67, 30, MUTED, { font: SERIF })
+    text(`${end.pl[k]} ${end.pl[k] > 1 ? 'planètes' : 'planète'}`, 1240, top + 68, 46, INK, { weight: 700, align: 'right' })
+    text(`${end.n[k]} ${end.n[k] > 1 ? 'vaisseaux' : 'vaisseau'}`, 1520, top + 66, 30, MUTED, { align: 'right' })
+  })
+  if (new Set(end.pl).size < 3) text('À égalité de planètes, le nombre de vaisseaux départage.', 960, 696, 24, MUTED, { align: 'center' })
+  text('Planètes tenues au fil des trois minutes', 960, 752, 30, INK, { font: SERIF, align: 'center' })
+  chart(360, 790, 1200, 220, T.secs.length - 1, true)
+}
+
+function draw(n) {
+  const m = n - INTRO, last = T.ticks.length
+  const blend = (under, over, a) => { under(); if (a <= 0) return; const keep = canvas(1920, 1080); keep.getContext('2d').drawImage(c, 0, 0); over(); g.globalAlpha = 1 - a; g.drawImage(keep, 0, 0); g.globalAlpha = 1 }
+  if (m < -FADE) intro()
+  else if (m < 0) blend(intro, () => match(0, INTRO), (m + FADE) / FADE)
+  else if (m < last - FADE) match(T.ticks[m], n)
+  else if (m < last) blend(() => match(T.ticks[m], n), outro, (m - (last - FADE)) / FADE)
+  else outro()
+}
+
+window.prepare = async options => { await document.fonts.ready; return prepare(options, (await (await fetch('/pool.json')).json()).pool) }
+window.frame = n => { g.textBaseline = 'alphabetic'; draw(n); return c.toDataURL('image/jpeg', 0.95).slice(23) }
+</script>
