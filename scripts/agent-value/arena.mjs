@@ -22,7 +22,7 @@ export function playMatch({ seed, minutes = 5, planets = 17, sides, arena, secon
     if (now !== lead && lead !== null) leadChanges++
     lead = now
   }
-  return { seed, winner: s.ended.winner, reason: s.ended.reason, t: s.tick / TPS, units: count(s), planets: owned(s), edits, leadChanges, ...(s.ended.ranks && { ranks: s.ended.ranks }), hash: hash(s) }
+  return { seed, winner: s.ended.winner, reason: s.ended.reason, t: s.tick / TPS, units: count(s), planets: owned(s), edits, leadChanges, ...(s.ended.ranks && { ranks: s.ended.ranks }), ...(s.dealt && { dealt: s.dealt }), hash: hash(s) }
 }
 
 // run(jobs) → results in job order. job = { seed, minutes, planets, sides }

@@ -47,16 +47,19 @@ export const DOCTRINES = { // 16 maps × both sides (docs/agent-value/RESULTS.md
 const rnd = s => (s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0) / 4294967296
 const d2 = (ax, ay, bx, by) => (ax - bx) ** 2 + (ay - by) ** 2
 
+// Arena spare is a unilateral truce; decoy masks one starting battalion at a 10% unit cost.
 export function createMatch(seed = 1, options = {}) {
   const opts = matchOptions(options), arena = options.arena ?? {}, sides = arena.sides ?? 2, perSide = arena.units ?? 1200, minutes = opts.minutes
   if (!Number.isInteger(sides) || sides < 2 || sides > 6) throw new Error('invalid arena sides')
   if (!Number.isInteger(perSide) || perSide < 3 || perSide > 1200) throw new Error('invalid arena units')
+  if (arena.spare != null && (!Array.isArray(arena.spare) || arena.spare.length > sides || Array.from(arena.spare).some((v, i) => v != null && (!Number.isInteger(v) || v < 0 || v >= sides || v === i)))) throw new Error('invalid arena spare')
+  if (arena.decoy != null && (!Array.isArray(arena.decoy) || arena.decoy.length > sides || Array.from(arena.decoy).some(v => v != null && (!v || typeof v !== 'object' || !Number.isInteger(v.bat) || v.bat < 0 || v.bat > 2 || !['big', 'small'].includes(v.as))))) throw new Error('invalid arena decoy')
   const per = arena.units == null ? MAXPER : Math.ceil(MAXPER * perSide / 1200), N = sides * per, s = {
     seed, N, per, tick: 0, rng: seed >>> 0 || 1, endTick: minutes * 60 * TPS, ended: null,
     x: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), hp: new Float32Array(N),
     side: new Uint8Array(N), role: new Uint8Array(N), bat: new Uint16Array(N), alive: new Uint8Array(N),
     dmg: new Float32Array(N), head: new Int32Array(GW * GH), next: new Int32Array(N),
-    bats: [], planets: [], opts, arena: options.arena ?? {}, gambits: Array.from({ length: sides }, () => structuredClone(DEFAULT_GAMBITS)), ...(sides > 2 && { out: Array(sides).fill(null) }),
+    bats: [], planets: [], opts, arena: options.arena ?? {}, gambits: Array.from({ length: sides }, () => structuredClone(DEFAULT_GAMBITS)), ...(sides > 2 && { out: Array(sides).fill(null), dealt: Array(sides * sides).fill(0) }),
   }
   for (let i = 0; i < N; i++) s.side[i] = Math.floor(i / per)
   // planets: one home per camp, a big centre prize, then random groups repeated by symmetry (mirror for 2, rotation for more) so the map is fair
@@ -91,7 +94,8 @@ export function createMatch(seed = 1, options = {}) {
       const o = newBat(s, side), ux = (W / 2 - home.x) / 300, uy = (H / 2 - home.y) / 300
       o.tx = o.cx = sides === 2 ? home.x + (side ? -60 : 60) : home.x + ux * 60 - uy * (b - 1) * 110
       o.ty = o.cy = sides === 2 ? home.y + (b - 1) * 110 : home.y + uy * 60 + ux * (b - 1) * 110
-      for (let k = 0; k < Math.floor(perSide * (b + 1) / 3) - Math.floor(perSide * b / 3); k++) spawn(s, side, o.cx + (rnd(s) - 0.5) * 70, o.cy + (rnd(s) - 0.5) * 80, o.id)
+      const size = Math.floor(perSide * (b + 1) / 3) - Math.floor(perSide * b / 3), loss = arena.decoy?.[side]?.bat === b ? Math.min(size - 1, Math.round(perSide * 0.1)) : 0
+      for (let k = 0; k < size - loss; k++) spawn(s, side, o.cx + (rnd(s) - 0.5) * 70, o.cy + (rnd(s) - 0.5) * 80, o.id)
     }
   }
   think(s)
@@ -112,6 +116,7 @@ function spawn(s, side, x, y, bat) {
 }
 export const live = (s, side) => s.bats.filter(o => o.n && o.side === side)
 const foesOf = (s, side) => s.bats.filter(o => o.n && o.side !== side)
+const shown = (s, o) => { const d = s.arena.decoy?.[o.side]; return d && o.id === o.side * 3 + d.bat && o.hit < 0 ? Math.max(1, Math.round(o.n * (d.as === 'big' ? 3 : 1 / 3))) : o.n }
 export const fighting = (s, o) => s.tick - o.hit < THINK * 2
 
 // ---------- orders: the player's hand. An ordered battalion ignores doctrine until released ----------
@@ -150,23 +155,23 @@ function merge(s, from, into) {
 
 // A condition returns what it found (a battalion, a planet, or the battalion itself) or null.
 function test(s, o, r) {
-  const p = r.p ?? CONDITIONS[r.if].p, foes = foesOf(s, o.side), friends = live(s, o.side).filter(f => f !== o)
+  const p = r.p ?? CONDITIONS[r.if].p, spare = s.arena.spare?.[o.side], foes = foesOf(s, o.side).filter(q => q.side !== spare), friends = live(s, o.side).filter(f => f !== o)
   const nearest = (list, ok, max) => { let best = null, bd = max * max; for (const q of list) { const d = d2(q.cx ?? q.x, q.cy ?? q.y, o.cx, o.cy); if (d < bd && ok(q)) { bd = d; best = q } } return best }
   switch (r.if) {
-    case 'bigger_enemy_near': return nearest(foes, q => q.n >= p * o.n, 180)
-    case 'planet_attacked': return nearest(s.planets, q => q.owner === o.side && q.pres.some((n, side) => side !== o.side && n > 0), p)
+    case 'bigger_enemy_near': return nearest(foes, q => shown(s, q) >= p * o.n, 180)
+    case 'planet_attacked': return nearest(s.planets, q => q.owner === o.side && q.pres.some((n, side) => side !== o.side && side !== spare && n > 0), p)
     case 'ally_fighting': {
       if (fighting(s, o)) return null
       const f = nearest(friends, q => fighting(s, q), p); if (!f) return null
       let best = null, bd = Infinity; for (const q of foes) { const d = d2(q.cx, q.cy, f.cx, f.cy); if (d < bd) { bd = d; best = q } } return best
     }
-    case 'weaker_enemy_near': return nearest(foes, q => q.n <= p * o.n, 260)
+    case 'weaker_enemy_near': return nearest(foes, q => shown(s, q) <= p * o.n, 260)
     case 'small': return o.n < p ? nearest(friends, () => true, 5000) : null
     case 'big': return o.n > p ? o : null
     case 'free_planet': return nearest(s.planets, q => q.owner < 0, p)
-    case 'enemy_planet': return nearest(s.planets, q => q.owner >= 0 && q.owner !== o.side, p)
+    case 'enemy_planet': return nearest(s.planets, q => q.owner >= 0 && q.owner !== o.side && q.owner !== spare, p)
     case 'always': return o
-    case 'planet': { const home = s.planets[o.side], q = s.planets.filter(q => q.id >= s.gambits.length).sort((a, b) => d2(a.x, a.y, home.x, home.y) - d2(b.x, b.y, home.x, home.y) || a.id - b.id)[Math.floor(p) - 1]; return q && q.owner !== o.side ? q : null }
+    case 'planet': { const home = s.planets[o.side], q = s.planets.filter(q => q.id >= s.gambits.length).sort((a, b) => d2(a.x, a.y, home.x, home.y) - d2(b.x, b.y, home.x, home.y) || a.id - b.id)[Math.floor(p) - 1]; return q && q.owner !== o.side && q.owner !== spare ? q : null }
   }
   return null
 }
@@ -184,7 +189,7 @@ function act(s, o, then, t, key) {
     o.via = []; o.tx = f ? f.cx : home.x; o.ty = f ? f.cy : home.y
   } else if (then === 'split') {
     const nb = detach(s, o.id); if (nb < 0) return
-    const targets = s.planets.filter(p => p.owner !== o.side).sort((a, b) => d2(a.x, a.y, o.cx, o.cy) - d2(b.x, b.y, o.cx, o.cy) || a.id - b.id)
+    const targets = s.planets.filter(p => p.owner !== o.side && p.owner !== s.arena.spare?.[o.side]).sort((a, b) => d2(a.x, a.y, o.cx, o.cy) - d2(b.x, b.y, o.cx, o.cy) || a.id - b.id)
     const t2 = targets[1] ?? targets[0], q = s.bats[nb]
     if (t2) { q.tx = t2.x; q.ty = t2.y; q.via = [] }
     q.busy = s.tick + 300; o.key = '' // the new half commits to its planet for 15 s
@@ -264,7 +269,7 @@ export function step(s) {
         if (j === i) continue
         const dx = x[i] - x[j], dy = y[i] - y[j], dd = dx * dx + dy * dy
         if (dd < SEP * SEP) { const d = Math.sqrt(dd) || 0.01, k = (SEP - d) / SEP / d * ROLES[role[j]].push / R.push; sx += (dd ? dx : (i & 1) - 0.5) * k; sy += (dd ? dy : (j & 1) - 0.5) * k }
-        if (side[j] !== side[i] && dd < fd) { fd = dd; foe = j }
+        if (side[j] !== side[i] && dd < fd && (side[j] !== s.arena.spare?.[side[i]] || dd < REACH * REACH)) { fd = dd; foe = j }
       }
     const o = s.bats[bat[i]]
     let tx, ty, v = R.speed
@@ -274,7 +279,7 @@ export function step(s) {
         const dx = tx - x[i], dy = ty - y[i], d = Math.sqrt(dx * dx + dy * dy) || 1, sgn = i & 2 ? 1 : -1
         tx += (-dy / d * sgn + dx / d) * 18; ty += (dx / d * sgn + dy / d) * 18
       }
-      if (fd < REACH * REACH) { const k = s.arena.counter ?? 1, diff = (role[i] - role[foe] + 3) % 3; dmg[foe] += R.dmg * (diff === 1 ? k : diff === 2 ? 1 / k : 1); o.hit = s.tick }
+      if (fd < REACH * REACH) { const k = s.arena.counter ?? 1, diff = (role[i] - role[foe] + 3) % 3; const hit = R.dmg * (diff === 1 ? k : diff === 2 ? 1 / k : 1); dmg[foe] += hit; if (s.dealt) s.dealt[side[i] * s.gambits.length + side[foe]] += hit * (s.arena.shield != null && s.planets.some(p => p.owner === side[foe] && d2(p.x, p.y, x[foe], y[foe]) <= (p.r + NEAR) ** 2) ? s.arena.shield : 1); o.hit = s.tick }
     } else {
       const wp = o.via[0], gx = wp ? wp.x : o.tx, gy = wp ? wp.y : o.ty, ddx = gx - x[i], ddy = gy - y[i], dd = Math.sqrt(ddx * ddx + ddy * ddy) || 1, off = Math.sqrt((o.cx - x[i]) ** 2 + (o.cy - y[i]) ** 2)
       tx = x[i] + ddx / dd * 50 + (o.cx - x[i]) * (off > 60 ? 0.4 : 0.02); ty = y[i] + ddy / dd * 50 + (o.cy - y[i]) * (off > 60 ? 0.4 : 0.02)
@@ -356,7 +361,7 @@ export function snapshot(s) {
     d.setUint8(p + 24, s.role[i]); d.setUint16(p + 25, s.bat[i], true)
   }
   let binary = ''; for (const b of bytes) binary += String.fromCharCode(b)
-  return { seed: s.seed, opts: structuredClone(s.opts), ...(Object.keys(s.arena).length && { arena: structuredClone(s.arena) }), tick: s.tick, rng: s.rng, endTick: s.endTick, ...(s.out && { out: structuredClone(s.out) }), ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
+  return { seed: s.seed, opts: structuredClone(s.opts), ...(Object.keys(s.arena).length && { arena: structuredClone(s.arena) }), tick: s.tick, rng: s.rng, endTick: s.endTick, ...(s.out && { out: structuredClone(s.out), dealt: structuredClone(s.dealt) }), ended: structuredClone(s.ended), bats: structuredClone(s.bats), planets: structuredClone(s.planets), gambits: structuredClone(s.gambits), units: btoa(binary) }
 }
 export function restore(data) {
   if (typeof data === 'string') data = JSON.parse(data)
@@ -370,7 +375,7 @@ export function restore(data) {
     s.role[i] = d.getUint8(p + 24); s.bat[i] = d.getUint16(p + 25, true)
   }
   for (const k of ['tick','rng','endTick','ended','bats','planets','gambits','opts']) s[k] = structuredClone(data[k])
-  if (s.out) s.out = structuredClone(data.out)
+  if (s.out) { s.out = structuredClone(data.out); s.dealt = structuredClone(data.dealt) }
   return s
 }
 export const visible = (s, side, x, y) => live(s, side).some(b => d2(b.cx, b.cy, x, y) <= 150 ** 2) || s.planets.some(p => p.owner === side && d2(p.x, p.y, x, y) <= 80 ** 2)
@@ -383,9 +388,10 @@ export function view(s, side) {
     return { id: b.id, x: b.cx, y: b.cy, n: b.n, roles, tx: b.tx, ty: b.ty, manual: b.manual, rule: b.rule, ruleText: !b.manual && b.rule >= 0 && s.gambits[side][b.rule] ? describe(s.gambits[side][b.rule]) : null, fighting: fighting(s, b) }
   })
   const multi = s.gambits.length > 2
+  for (const b of s.bats) if (b.n && b.side !== side) units[b.side] += shown(s, b) - b.n
   return { ...(multi && { you: side }), tick: s.tick, secondsLeft: Math.max(0, (s.endTick - s.tick) / TPS), ended: s.ended ? { reason: s.ended.reason, result: s.ended.winner === null ? 'draw' : s.ended.winner === side ? 'won' : 'lost', ...(multi && { rank: s.ended.ranks[side] }) } : null,
-    totals: { you: units[side], enemy: multi ? units.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : units[1-side], planets: { you: planets[side], enemy: multi ? planets.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : planets[1-side] }, ...(multi && { camps: units.map((n, k) => ({ side: k, units: n, planets: planets[k] })) }) }, battalions,
-    enemies: foesOf(s, side).filter(b => visible(s, side, b.cx, b.cy)).map(b => ({ id: b.id, x: b.cx, y: b.cy, n: b.n, fighting: fighting(s, b), ...(multi && { side: b.side }) })),
+    totals: { you: units[side], enemy: multi ? units.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : units[1-side], planets: { you: planets[side], enemy: multi ? planets.reduce((a, n, k) => a + (k === side ? 0 : n), 0) : planets[1-side] }, ...(multi && { camps: units.map((n, k) => ({ side: k, units: n, planets: planets[k], race: k === side || s.dealt[side * units.length + k] > 0 || s.dealt[k * units.length + side] > 0 ? ROLES[s.arena.breed?.[k]]?.name ?? null : null })) }) }, battalions,
+    enemies: foesOf(s, side).filter(b => visible(s, side, b.cx, b.cy)).map(b => ({ id: b.id, x: b.cx, y: b.cy, n: shown(s, b), fighting: fighting(s, b), ...(multi && { side: b.side }) })),
     planets: s.planets.map(p => ({ id: p.id, x: p.x, y: p.y, r: p.r, owner: p.owner < 0 ? null : p.owner === side ? 'you' : 'enemy', capture: progress(s, side, p).prog, ...(multi && { side: p.owner < 0 ? null : p.owner }) })), gambits: structuredClone(s.gambits[side]), perRule: s.gambits[side].map((_, i) => battalions.filter(b => !b.manual && b.rule === i).length) }
 }
 export const rules = () => ({ conditions: structuredClone(CONDITIONS), actions: Object.fromEntries(Object.entries(ACTIONS).map(([k, doc]) => [k, { doc }])) })
