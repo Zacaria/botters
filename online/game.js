@@ -284,7 +284,7 @@ export class OnlineGame {
         const pair = await tx.get(`pair:${id}`)
         if (!pair || pair.expires <= now) fail(410, 'Pairing expired. Ask your agent to start again.')
         if (pair.used) fail(409, 'Pairing already approved.')
-        if (method === 'GET' && path === '/agent/request') return { setup: pair.setup }
+        if (method === 'GET' && path === '/agent/request') return { setup: pair.setup, ...(pair.client && { client: { name: text(pair.client.name, 80, 'Unnamed application'), host: pair.client.host } }) }
         if (method === 'POST' && path === '/agent/approve') {
           // Several agents (Claude, ChatGPT, a local client) stay connected together; Disconnect agent revokes them all.
           s.agentGranted = true; s.setup = pair.setup; s.agentSeen = now; pair.used = true

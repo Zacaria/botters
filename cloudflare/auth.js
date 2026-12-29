@@ -1,5 +1,6 @@
+import { createHmac } from 'node:crypto'
 import { betterAuth } from 'better-auth'
-import { createAuthMiddleware } from 'better-auth/api'
+import { createAuthMiddleware, isAPIError } from 'better-auth/api'
 import { authOptions } from '../online/auth-options.js'
 import { removeGameAccount } from './account-cleanup.js'
 import { D1Store } from './d1-store.js'
@@ -36,16 +37,45 @@ export async function deliverLimited(env, message, store = new D1Store(env.DB), 
 }
 export function createAuth(env) {
   const options = authOptions(env, m => deliverLimited(env, m))
-  return betterAuth({ ...options, database: env.DB, user: { deleteUser: { enabled: true } },
+  // One instance serves one request, so these belong to that request.
+  let proof, contested = false, chooser = null
+  const sign = (id, stored) => `${id}.${createHmac('sha256', env.BETTER_AUTH_SECRET).update(`signup:${id}:${stored}`).digest('base64url')}`
+  const unusable = context => context.password.hash(nonce() + nonce())
+  const auth = betterAuth({ ...options, database: env.DB, user: { deleteUser: { enabled: true } },
     // A second sign-up for an unverified address with another password leaves no sign-up password valid:
     // whoever verifies the mailbox sets one through password reset.
     hooks: { before: createAuthMiddleware(async ctx => {
+      if (ctx.path === '/verify-email') proof = ctx.getCookie(ctx.context.createAuthCookie('signup').name)
       if (ctx.path !== '/sign-up/email' || typeof ctx.body?.email !== 'string' || typeof ctx.body?.password !== 'string') return
       const found = await ctx.context.internalAdapter.findUserByEmail(ctx.body.email.toLowerCase(), { includeAccounts: true })
       const credential = found?.accounts?.find(a => a.providerId === 'credential')
       if (!found || found.user.emailVerified || !credential?.password) return
-      if (!await ctx.context.password.verify({ hash: credential.password, password: ctx.body.password })) await ctx.context.internalAdapter.updatePassword(found.user.id, await ctx.context.password.hash(nonce() + nonce()))
+      if (!await ctx.context.password.verify({ hash: credential.password, password: ctx.body.password })) { contested = true; await ctx.context.internalAdapter.updatePassword(found.user.id, await unusable(ctx.context)) }
+    }), after: createAuthMiddleware(async ctx => {
+      // The browser that typed the current password (sign-up, or a sign-in refused only because the email is unverified) keeps a
+      // proof of it for the life of the link. Every accepted sign-up gets a fresh-looking one, so it does not reveal known addresses.
+      const { returned } = ctx.context
+      if (ctx.path === '/sign-up/email' && !isAPIError(returned) || ctx.path === '/sign-in/email' && isAPIError(returned) && returned.body?.code === 'EMAIL_NOT_VERIFIED') {
+        const found = await ctx.context.internalAdapter.findUserByEmail(ctx.body.email.toLowerCase(), { includeAccounts: true })
+        const stored = !contested && found?.accounts?.find(a => a.providerId === 'credential')?.password
+        const cookie = ctx.context.createAuthCookie('signup', { maxAge: 3600 })
+        ctx.setCookie(cookie.name, sign(nonce(), stored || nonce()), cookie.attributes)
+      }
+      if (chooser) {
+        const token = nonce()
+        await ctx.context.internalAdapter.createVerificationValue({ value: chooser, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + 3600000) })
+        throw ctx.redirect(`/?token=${token}&verified=1`)
+      }
     }) },
+    // Opened without that proof, the link may confirm an account someone else created: its password stops working before
+    // the address counts as verified, and whoever holds the mailbox chooses a new one.
+    emailVerification: { ...options.emailVerification, beforeEmailVerification: async user => {
+      const context = await auth.$context
+      const found = await context.internalAdapter.findUserByEmail(user.email, { includeAccounts: true })
+      const stored = found?.accounts?.find(a => a.providerId === 'credential')?.password
+      if (stored && proof === sign(proof?.split('.')[0], stored)) return
+      await context.internalAdapter.updatePassword(user.id, await unusable(context)); chooser = user.id
+    } },
     // Nothing reads a session's network address or browser details, so they are not kept.
     databaseHooks: { user: { delete: { after: user => removeGameAccount(env.DB, user.id) } }, session: { create: { before: async session => ({ data: { ...session, ipAddress: '', userAgent: '' } }) } } },
     emailAndPassword: { ...options.emailAndPassword,
@@ -54,6 +84,7 @@ export function createAuth(env) {
       },
     },
   })
+  return auth
 }
 export async function identity(auth, request) {
   const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } })
