@@ -25,6 +25,11 @@ test('workerd OAuth/MCP: browser consent, S256, single-use code, grant state, re
   assert.match(page.headers.get('content-security-policy'), /style-src 'nonce-[^']+'/)
   assert.doesNotMatch(page.headers.get('content-security-policy'), /unsafe-inline/)
   const pairId = page.body.match(/\?pair=([\w-]{32})/)[1]
+  // The approval screen names who asks. Only a registered OAuth client gets a return address there: a direct pairing cannot claim one.
+  const requested = id => human.call('GET', `/agent/request?token=${session.humanToken}&id=${id}`)
+  assert.deepEqual((await requested(pairId)).body, { setup: 'MCP OAuth', client: { name: 'Local MCP proof', host: 'localhost:4000' } })
+  const direct = (await browser.call('POST', '/agent/pair', { setup: 'codex', client: { name: 'Claude', host: 'claude.ai' } })).body
+  assert.deepEqual((await requested(direct.id)).body, { setup: 'codex' })
   assert.equal((await browser.call('POST', '/consent/complete', { transaction })).body.approved, false)
   await human.call('POST', `/agent/approve?token=${session.humanToken}`, { id: pairId })
   const completed = await browser.call('POST', '/consent/complete', { transaction })
