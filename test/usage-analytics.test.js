@@ -22,25 +22,31 @@ test('usage is anonymous, bounded, and never blocks practice', { timeout: 30000 
     return route.fulfill({ contentType: files[path].endsWith('.html') ? 'text/html' : 'text/javascript', body: await readFile(new URL('../' + files[path], import.meta.url), 'utf8') })
   })
   const origin = 'https://play.botters.havesomecode.io'
-  await page.goto(origin + '/?utm_source=linkedin&utm_campaign=private-person@example.com')
-  await expect(page.locator('#accountControls')).not.toHaveAttribute('hidden')
-  await page.locator('#practice').click(); await expect(page.locator('#hud')).toContainText('battalions')
-  await expect.poll(() => requests.length).toBe(1)
-  assert.deepEqual(requests[0].body, { project: 'botters', version: '0.1.0', os: 'web', event: 'start', subject: 'practice', features: ['src-linkedin'] })
-  assert.equal(requests[0].headers.referer, undefined); assert.equal(requests[0].headers.cookie, undefined)
-  assert.equal(widget.length, 0)
+  const play = async () => { await expect(page.locator('#accountControls')).not.toHaveAttribute('hidden'); await page.locator('#practice').click(); await expect(page.locator('#hud')).toContainText('battalions') }
+  const sent = async n => { await expect.poll(() => requests.length).toBe(n); return requests.slice(-2).map(r => [r.body.event, r.body.subject, r.body.features]) }
+
+  await page.goto(origin + '/?utm_source=linkedin&utm_campaign=private-person@example.com'); await play()
+  assert.deepEqual(await sent(2), [['visit', undefined, ['src-linkedin']], ['start', 'practice', ['src-linkedin']]])
+  assert.deepEqual(requests[1].body, { project: 'botters', version: '0.1.0', os: 'web', event: 'start', subject: 'practice', features: ['src-linkedin'] })
+  assert.equal(requests[1].headers.referer, undefined); assert.equal(requests[1].headers.cookie, undefined)
+  assert.equal(widget.length, 1, 'campaign visitors keep the feedback button')
+
+  await page.goto(origin + '/?utm_source=reddit&utm_campaign=launch')
+  await sent(3)
+  await page.goto(origin + '/'); await play() // signing in returns here, without the query
+  assert.deepEqual(await sent(5), [['visit', undefined, ['src-reddit', 'cmp-launch']], ['start', 'practice', ['src-reddit', 'cmp-launch']]])
+  await page.reload(); await expect(page.locator('#accountControls')).not.toHaveAttribute('hidden')
+  await sent(5)
+
+  const loaded = widget.length
   await page.goto(origin + '/?token=secret')
   await expect(page.locator('#authTitle')).toHaveText('Choose a new password')
   await expect(page.locator('#authSubmit')).toHaveText('Save password')
   await expect(page).toHaveURL(origin + '/')
-  assert.equal(requests.length, 1); assert.equal(widget.length, 0)
-  for (const path of ['/r/ABC234', '/#secret']) {
-    await page.goto(origin + path); await expect(page.locator('#accountControls')).not.toHaveAttribute('hidden')
-    await page.locator('#practice').click(); await expect(page.locator('#hud')).toContainText('battalions')
-  }
-  assert.equal(requests.length, 1); assert.equal(widget.length, 0)
-  await page.goto(origin + '/?utm_source=private-person@example.com')
-  await expect(page.locator('#accountControls')).not.toHaveAttribute('hidden')
-  await page.locator('#practice').click(); await expect.poll(() => requests.length).toBe(2)
-  assert.deepEqual(requests[1].body.features, []); assert.deepEqual(errors, [])
+  for (const path of ['/r/ABC234', '/r/ABC234?utm_source=x', '/#secret']) { await page.goto(origin + path); await play() }
+  await sent(5); assert.equal(widget.length, loaded, 'private addresses never reach the widget')
+
+  await page.goto(origin + '/?utm_source=private-person@example.com'); await play()
+  assert.deepEqual(await sent(7), [['visit', undefined, []], ['start', 'practice', []]])
+  assert.deepEqual(errors, [])
 })

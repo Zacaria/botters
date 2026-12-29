@@ -279,7 +279,9 @@
 </div>
 
 <script>
-if (location.pathname === '/' && !location.search && !location.hash) {
+// Pages whose address can hold a room code or token get neither the feedback widget nor usage events.
+const plainPage = location.pathname === '/' && !location.hash && [...new URLSearchParams(location.search).keys()].every(k => k === 'utm_source' || k === 'utm_campaign')
+if (plainPage) {
   const widget = document.createElement('script')
   widget.src = 'https://havesome-feedback.havesomecode.io/widget.js'; widget.dataset.project = 'botters'; widget.dataset.color = '#ff2e88'; widget.dataset.lang = 'en'; widget.defer = true
   document.head.append(widget)
@@ -295,13 +297,16 @@ const n = c => Math.round(c).toLocaleString('en')
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const show = id => { for (const s of ['start', 'lobby', 'game']) $(s).hidden = s !== id; $('bg').hidden = id === 'game' }
 const authQuery = new URLSearchParams(location.search)
-const usageEnabled = location.origin === 'https://play.botters.havesomecode.io' && location.pathname === '/' && !location.hash && [...authQuery.keys()].every(k => k === 'utm_source' || k === 'utm_campaign')
-const usageSource = authQuery.get('utm_source')
-const usageFeatures = ['linkedin', 'reddit', 'x'].includes(usageSource) ? [`src-${usageSource}`] : []
+const usageEnabled = plainPage && location.origin === 'https://play.botters.havesomecode.io'
+// Only these exact values leave the page. Kept for the tab, because signing in returns to a bare address.
+const usageTags = ['src-linkedin', 'src-reddit', 'src-x', 'src-test', 'cmp-launch']
+if (usageEnabled && authQuery.has('utm_source')) sessionStorage.setItem('botters.source', [`src-${authQuery.get('utm_source')}`, `cmp-${authQuery.get('utm_campaign')}`].filter(t => usageTags.includes(t)).join())
+const usageFeatures = (sessionStorage.getItem('botters.source') || '').split(',').filter(t => usageTags.includes(t))
 function usage(event, subject) {
   if (!usageEnabled) return
   try { fetch('https://havesome-feedback.havesomecode.io/v1/usage', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project: 'botters', version: '0.1.0', os: 'web', event, subject, features: usageFeatures }) }).catch(() => {}) } catch {}
 }
+if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') usage('visit')
 let resetToken = authQuery.get('token')
 let pendingPair = authQuery.get('pair') || sessionStorage.getItem('botters.pair')
 if (pendingPair && /^[\w-]{32}$/.test(pendingPair)) sessionStorage.setItem('botters.pair', pendingPair); else pendingPair = null
