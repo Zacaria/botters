@@ -35,3 +35,51 @@ test('retrying sign-up with the same password keeps it', async () => {
     assert.equal((await client(mf).call('POST', '/api/auth/sign-in/email', { email, password }, { 'cf-connecting-ip': '203.0.113.9' })).status, 200)
   } finally { await mf.dispose() }
 })
+
+const linkIn = (mail, subject) => { const u = new URL(mail.findLast(m => m.subject === subject).text.match(/http:\/\/[^\s]+/)[0]); return u.pathname + u.search }
+const signIn = (mf, email, password, ip) => client(mf).call('POST', '/api/auth/sign-in/email', { email, password }, { 'cf-connecting-ip': ip })
+
+test('a verification link opened in another browser drops the sign-up password and lets the mailbox owner choose one', async () => {
+  const { mf, mail } = await runtime()
+  try {
+    const stranger = client(mf), owner = client(mf), email = 'victim@example.invalid', password = 'Stranger-password-123'
+    assert.equal((await stranger.call('POST', '/api/auth/sign-up/email', { name: 'Stranger', email, password })).status, 200)
+    const link = linkIn(mail, 'Verify your Botters email'), opened = await owner.call('GET', link)
+    assert.equal(opened.status, 302)
+    const landing = new URL(opened.headers.get('location'), 'http://localhost:8787'), token = landing.searchParams.get('token')
+    assert.equal(landing.origin + landing.pathname, 'http://localhost:8787/')
+    assert.equal(landing.searchParams.get('verified'), '1')
+    assert.equal((await signIn(mf, email, password, '203.0.113.20')).status, 401)
+    assert.equal((await owner.call('GET', '/api/auth/get-session')).body.user.email, email)
+    assert.equal((await owner.call('POST', '/api/auth/reset-password', { token, newPassword: 'Owner-chosen-password-1' })).status, 200)
+    assert.equal((await owner.call('POST', '/api/auth/reset-password', { token, newPassword: 'Second-use-password-1' })).status, 400)
+    // The same link opened again leaves the chosen password alone and gives no new way to change it.
+    assert.equal((await client(mf).call('GET', link)).headers.get('location'), '/')
+    assert.equal((await signIn(mf, email, 'Owner-chosen-password-1', '203.0.113.21')).status, 200)
+    assert.equal((await signIn(mf, email, password, '203.0.113.22')).status, 401)
+  } finally { await mf.dispose() }
+})
+
+test('a forged link or a cookie from another sign-up never keeps or changes a password it does not match', async () => {
+  const { mf, mail } = await runtime()
+  try {
+    const stranger = client(mf), owner = client(mf), email = 'target@example.invalid', password = 'Stranger-password-123'
+    await owner.signUp('Elsewhere')
+    await stranger.call('POST', '/api/auth/sign-up/email', { name: 'Stranger', email, password }, { 'cf-connecting-ip': '203.0.113.30' })
+    const link = linkIn(mail, 'Verify your Botters email')
+    assert.match((await client(mf).call('GET', link.replace(/token=[^&]+/, 'token=forged'))).headers.get('location'), /error=/)
+    assert.equal((await signIn(mf, email, password, '203.0.113.31')).status, 403, 'a forged link changes nothing')
+    assert.match((await owner.call('GET', link)).headers.get('location'), /[?&]token=/)
+    assert.equal((await signIn(mf, email, password, '203.0.113.32')).status, 401)
+  } finally { await mf.dispose() }
+})
+
+test('a player who proves the password by signing in keeps it when verifying from that browser', async () => {
+  const { mf, mail } = await runtime()
+  try {
+    const desktop = client(mf), phone = client(mf), { email, password } = await desktop.signUp('TwoDevices')
+    assert.equal((await phone.call('POST', '/api/auth/sign-in/email', { email, password, callbackURL: '/' }, { 'cf-connecting-ip': '203.0.113.40' })).status, 403)
+    assert.equal((await phone.call('GET', linkIn(mail, 'Verify your Botters email'))).headers.get('location'), '/')
+    assert.equal((await signIn(mf, email, password, '203.0.113.41')).status, 200)
+  } finally { await mf.dispose() }
+})
