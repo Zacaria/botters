@@ -30,7 +30,7 @@
   "scripts": {
     "usage": "node scripts/usage.js",
     "server": "node server.js",
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --local-upstream localhost:8787 --var SITE_URL:http://localhost:8787",
     "build": "node scripts/build.js",
     "check": "node scripts/check.js",
     "build:worker": "npm run build && node scripts/build-cloudflare.js",

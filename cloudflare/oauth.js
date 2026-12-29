@@ -56,7 +56,12 @@ export async function oauthHTTP(env, request) {
     const c = JSON.parse(await store.get(`oauth:client:${data.client_id}`) || 'null')
     if (!c || !c.redirect_uris.includes(data.redirect_uri) || data.resource !== resource(env) || data.scope !== scope || data.response_type !== 'code' || data.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(data.code_challenge || '') || (data.state?.length || 0) > 2048) throw error()
     const id = nonce(), browser = nonce(), pair = await runGame(env,'POST','/agent/pair',new URLSearchParams(),{setup:'MCP OAuth'})
-    await transaction(store, tx => tx.set(`oauth:pending:${id}`, { ...data, browserHash:hash(browser), agentToken:pair.agentToken, approvalUrl:pair.approvalUrl, name:c.client_name, expires:Date.now()+600000 },600))
+    await transaction(store, async tx => {
+      await tx.set(`oauth:pending:${id}`, { ...data, browserHash:hash(browser), agentToken:pair.agentToken, approvalUrl:pair.approvalUrl, name:c.client_name, expires:Date.now()+600000 },600)
+      // Written here, never taken from /agent/pair: anyone can call that and claim another site's address.
+      const request = await tx.get(`pair:${pair.id}`,null,600)
+      request.client = { name:c.client_name, host:new URL(data.redirect_uri).host }
+    })
     return new Response(null,{status:302,headers:{location:`/consent?transaction=${id}`,'cache-control':'no-store','referrer-policy':'no-referrer','set-cookie':`botters_oauth_${id}=${browser}; Path=/consent; HttpOnly; SameSite=Lax; Max-Age=600${env.SITE_URL.startsWith('https:')?'; Secure':''}`}})
   }
   if (p.startsWith('/consent')) {
