@@ -21,7 +21,7 @@ test('homepage introduces Botters and exposes policy links before JavaScript run
 
 test('game page loads the feedback button and the Worker policy allows it, mailto stays', async () => {
   const html = await source('index.html'), worker = await source('cloudflare/worker.js')
-  assert.match(html, /<script src="https:\/\/havesome-feedback\.havesomecode\.io\/widget\.js" data-project="botters"[^>]* defer><\/script>/)
+  assert.match(html, /widget\.src = 'https:\/\/havesome-feedback\.havesomecode\.io\/widget\.js'; widget\.dataset\.project = 'botters'/)
   assert.match(html, /href="mailto:z@havesomecode\.io"/)
   assert.match(worker, /script-src [^;]*https:\/\/havesome-feedback\.havesomecode\.io/)
   assert.match(worker, /frame-src https:\/\/havesome-feedback\.havesomecode\.io/)
