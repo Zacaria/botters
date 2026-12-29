@@ -41,31 +41,41 @@ async function dispatch(request,env) {
   if (/^\/r\/[A-Z2-9]{6}$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/',request.url),request))
   return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found',{status:404})
 }
+async function respond(request,env,ctx) {
+  const path = new URL(request.url).pathname, protocol = publicProtocol(path)
+  if (request.method === 'OPTIONS' && protocol) return new Response(null,{status:204,headers:cors})
+  let response
+  try { response = await dispatch(request,env) }
+  catch(e) {
+    // A client drops its tokens on invalid_grant and registers again on invalid_client: name each case exactly.
+    if (oauthRoute(path)) response = json({error:!e.status || e.status >= 500 ? 'server_error' : e.status === 429 ? 'temporarily_unavailable' : e.code || (path === '/token' ? 'invalid_grant' : 'invalid_request'),error_description:e.status ? e.message : 'Authorization service unavailable.'},e.status || 503,e.status === 429 ? {'retry-after':String(600-Math.floor(Date.now()/1000)%600)} : {})
+    else response = failure(e)
+  }
+  // Counted after the page is served; a counter failure never reaches the visitor.
+  if (response.ok && isVisit(request,path)) ctx?.waitUntil(countDaily(env.DB,'visit').catch(() => {}))
+  if (!protocol && response.status !== 101) {
+    const headers = new Headers(response.headers)
+    headers.set('referrer-policy', 'no-referrer')
+    headers.set('x-content-type-options', 'nosniff')
+    if (!headers.has('content-security-policy')) headers.set('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://havesome-feedback.havesomecode.io; frame-src https://havesome-feedback.havesomecode.io; style-src 'self' 'unsafe-inline'; connect-src 'self' https://play.botters.havesomecode.io wss://play.botters.havesomecode.io https://havesome-feedback.havesomecode.io; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+    return new Response(response.body, {status: response.status, statusText: response.statusText, headers})
+  }
+  if (!protocol) return response
+  const headers = new Headers(response.headers)
+  for (const [key,value] of Object.entries(cors)) headers.set(key,value)
+  if (path === '/mcp' && response.status === 401) headers.set('www-authenticate',`Bearer resource_metadata="${env.SITE_URL}/.well-known/oauth-protected-resource/mcp", error="invalid_token"`)
+  return new Response(response.body,{status:response.status,headers})
+}
 export default {
   async fetch(request,env,ctx) {
-    const path = new URL(request.url).pathname, protocol = publicProtocol(path)
-    if (request.method === 'OPTIONS' && protocol) return new Response(null,{status:204,headers:cors})
-    let response
-    try { response = await dispatch(request,env) }
-    catch(e) {
-      // A client drops its tokens on invalid_grant and registers again on invalid_client: name each case exactly.
-      if (oauthRoute(path)) response = json({error:!e.status || e.status >= 500 ? 'server_error' : e.status === 429 ? 'temporarily_unavailable' : e.code || (path === '/token' ? 'invalid_grant' : 'invalid_request'),error_description:e.status ? e.message : 'Authorization service unavailable.'},e.status || 503,e.status === 429 ? {'retry-after':String(600-Math.floor(Date.now()/1000)%600)} : {})
-      else response = failure(e)
-    }
-    // Counted after the page is served; a counter failure never reaches the visitor.
-    if (response.ok && isVisit(request,path)) ctx?.waitUntil(countDaily(env.DB,'visit').catch(() => {}))
-    if (!protocol && response.status !== 101) {
-      const headers = new Headers(response.headers)
-      headers.set('referrer-policy', 'no-referrer')
-      headers.set('x-content-type-options', 'nosniff')
-      if (!headers.has('content-security-policy')) headers.set('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://havesome-feedback.havesomecode.io; frame-src https://havesome-feedback.havesomecode.io; style-src 'self' 'unsafe-inline'; connect-src 'self' https://play.botters.havesomecode.io wss://play.botters.havesomecode.io https://havesome-feedback.havesomecode.io; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-      return new Response(response.body, {status: response.status, statusText: response.statusText, headers})
-    }
-    if (!protocol) return response
-    const headers = new Headers(response.headers)
-    for (const [key,value] of Object.entries(cors)) headers.set(key,value)
-    if (path === '/mcp' && response.status === 401) headers.set('www-authenticate',`Bearer resource_metadata="${env.SITE_URL}/.well-known/oauth-protected-resource/mcp", error="invalid_token"`)
-    return new Response(response.body,{status:response.status,headers})
+    if (!env.SITE_URL?.startsWith('https:')) return respond(request,env,ctx)
+    const url = new URL(request.url)
+    if (url.protocol === 'http:') return new Response(null,{status:308,headers:{location:env.SITE_URL+url.pathname+url.search}})
+    const response = await respond(request,env,ctx)
+    if (response.status === 101) return response
+    const secured = new Response(response.body,response)
+    secured.headers.set('strict-transport-security','max-age=31536000')
+    return secured
   },
   async scheduled(_event,env) {
     for (let pass = 0; pass < 40; pass++) {
