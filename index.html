@@ -280,7 +280,15 @@
   </aside>
 </div>
 
-<script src="https://havesome-feedback.havesomecode.io/widget.js" data-project="botters" data-color="#ff2e88" data-lang="en" defer></script>
+<script>
+// Pages whose address can hold a room code or token get neither the feedback widget nor usage events.
+const plainPage = location.pathname === '/' && !location.hash && [...new URLSearchParams(location.search).keys()].every(k => k === 'utm_source' || k === 'utm_campaign')
+if (plainPage) {
+  const widget = document.createElement('script')
+  widget.src = 'https://havesome-feedback.havesomecode.io/widget.js'; widget.dataset.project = 'botters'; widget.dataset.color = '#ff2e88'; widget.dataset.lang = 'en'; widget.defer = true
+  document.head.append(widget)
+}
+</script>
 <script type="module">
 import * as sim from '/sim.js'
 const { createLiveView, connectLive, createPractice } = await import('/live-client.js').catch(() => import('/browser-live.js'))
@@ -291,6 +299,16 @@ const n = c => Math.round(c).toLocaleString('en')
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const show = id => { for (const s of ['start', 'lobby', 'game']) $(s).hidden = s !== id; $('bg').hidden = id === 'game' }
 const authQuery = new URLSearchParams(location.search)
+const usageEnabled = plainPage && location.origin === 'https://play.botters.havesomecode.io'
+// Only these exact values leave the page. Kept for the tab, because signing in returns to a bare address.
+const usageTags = ['src-linkedin', 'src-reddit', 'src-x', 'src-test', 'cmp-launch']
+if (usageEnabled && authQuery.has('utm_source')) sessionStorage.setItem('botters.source', [`src-${authQuery.get('utm_source')}`, `cmp-${authQuery.get('utm_campaign')}`].filter(t => usageTags.includes(t)).join())
+const usageFeatures = (sessionStorage.getItem('botters.source') || '').split(',').filter(t => usageTags.includes(t))
+function usage(event, subject) {
+  if (!usageEnabled) return
+  try { fetch('https://havesome-feedback.havesomecode.io/v1/usage', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project: 'botters', version: '0.1.0', os: 'web', event, subject, features: usageFeatures }) }).catch(() => {}) } catch {}
+}
+if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') usage('visit')
 let resetToken = authQuery.get('token')
 let pendingPair = authQuery.get('pair') || sessionStorage.getItem('botters.pair')
 if (pendingPair && /^[\w-]{32}$/.test(pendingPair)) sessionStorage.setItem('botters.pair', pendingPair); else pendingPair = null
@@ -567,11 +585,12 @@ const playOptions = () => ({ mode: '1v1', minutes: prefs.minutes, planets: prefs
 async function roomAction(path, body = {}) {
   const r = await api('POST', path, body)
   if (r.error) { lobbyError = r.error; $('lobbyMsg').textContent = r.error; return }
+  if (path === '/rooms/start' || path === '/rooms/rematch') usage('click', 'room-start')
   lobbyError = ''
   await lobby()
   if (path === '/rooms/rematch' && !$('lobby').hidden) $('roomReady').scrollIntoView({ block: 'nearest' })
 }
-$('quick').onclick = async () => { const r = await api('POST', '/play', { ...playOptions(), mode: '1v1', vs: 'player', ...($('anySettings').checked ? { minutes: 'any', planets: 'any' } : {}) }); if (r.error) { lobbyError = r.error; $('lobbyMsg').textContent = r.error } else { lobbyError = ''; lobby() } }
+$('quick').onclick = async () => { const r = await api('POST', '/play', { ...playOptions(), mode: '1v1', vs: 'player', ...($('anySettings').checked ? { minutes: 'any', planets: 'any' } : {}) }); if (r.error) { lobbyError = r.error; $('lobbyMsg').textContent = r.error } else { usage('click', 'online-play'); lobbyError = ''; lobby() } }
 $('createRoom').onclick = () => roomAction('/rooms', playOptions())
 $('joinRoom').onclick = () => roomAction('/rooms/join', { ...playOptions(), code: $('joinCode').value.trim() })
 $('joinCode').onkeydown = e => { if (e.key === 'Enter') $('joinRoom').click() }
@@ -595,7 +614,7 @@ async function startPlay() {
   const withAgent = agentOk && prefs.withAgent, opening = !withAgent || prefs.openingMine ? openEd.get() : null
   const r = await api('POST', '/play', { vs: prefs.vs, minutes: prefs.minutes, planets: prefs.planets, planning: prefs.planning, withAgent, opening })
   $('lobbyMsg').textContent = r.ok ? '' : r.error
-  if (r.ok) { lobbyError = ''; lobby() }
+  if (r.ok) { usage('click', 'online-play'); lobbyError = ''; lobby() }
 }
 $('cancel').onclick = async () => { await api('POST', '/cancel'); lobby() }
 $('playBotInstead').onclick = async () => {
@@ -694,6 +713,7 @@ function startPractice() {
   show('game'); fit(); stopEditing(); practice.start(receive)
   // Counts the started match for the day's total; nothing identifies the player.
   fetch('/practice', { method: 'POST', keepalive: true }).catch(() => {})
+  usage('start', 'practice')
 }
 $('practice').onclick = startPractice
 function receive(msg) {
