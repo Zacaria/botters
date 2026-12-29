@@ -23,6 +23,8 @@
   button { font: inherit; padding: 4px 10px; margin: 4px 6px 0 0; background: #1a1a22; color: #ddd; border: 1px solid #444; cursor: pointer }
   button:hover { border-color: #888 } button.main { background: #ff2e88; color: #000; border-color: #ff2e88; font-weight: bold; padding: 8px 22px; font-size: 15px }
   button.on { border-color: #ff2e88; color: #fff; background: #2a0f1f } button:disabled { opacity: .35; cursor: default }
+  #practice:disabled { opacity: 1; animation: practice-loading 3s ease-in-out infinite alternate }
+  @keyframes practice-loading { from { background: #ff2e88 } to { background: #ff9ac6 } }
   input, textarea, select { font: inherit; box-sizing: border-box; padding: 5px; background: #000; color: #ddd; border: 1px solid #333 }
   textarea { width: 100%; height: 92px; resize: vertical } input.wide { width: 100% }
   .you { color: #ff2e88 } .foe { color: #5b8cff } .agent { color: #9fe8c0 } .dim { color: #6a6a7a } .warn { color: #ffd400 }
@@ -122,7 +124,7 @@
     <p class="tag">Capture planets. Command battalions.<br>Your AI agent can write their rules.</p>
     <div id="offlineEntry" hidden><div class="row" style="justify-content: center"><input id="startName" placeholder="your name" maxlength="24"> <button class="main" id="startSolo" disabled>Enter</button></div>
       <p class="help">To play with an agent locally, open the lobby link it gives you.</p></div>
-      <section id="practiceEntry"><button class="main" id="practice">PLAY NOW</button><p class="help">No account. A 5-minute match against the house bot, in your browser.</p><p class="help">Free to play. Your AI runs on your own ChatGPT or Claude plan.</p></section>
+      <section id="practiceEntry"><button class="main" id="practice" disabled>LOADING…</button><p class="help">No account. A 5-minute match against the house bot, in your browser.</p><p class="help">Free to play. Your AI runs on your own ChatGPT or Claude plan.</p></section>
       <section id="authPanel" aria-labelledby="authTitle">
         <h2 id="authTitle">Sign in to play online</h2>
         <p id="canonicalLogin" hidden><a id="canonicalLink" href="https://play.botters.havesomecode.io">Continue to Botters sign-in →</a></p>
@@ -869,6 +871,8 @@ $('guideLaunch').onclick = startGuide; $('guideReplay').onclick = startGuide; $(
 
 // Initialize once: a late account response must not reset a form already in use.
 setAuthMode(authMode)
-bootAccount()
+const accountBoot = bootAccount()
 $('startSolo').disabled = false
+await accountBoot
+$('practice').textContent = 'PLAY NOW'; $('practice').disabled = false
 </script>

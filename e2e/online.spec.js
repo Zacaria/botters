@@ -130,6 +130,42 @@ test('entry remains disabled until its connection settings are ready', async ({ 
   await expect(page.locator('#authPanel')).toBeVisible()
 })
 
+test('PLAY NOW loads before starting a practice match', async ({ page }) => {
+  let release, intercepted
+  const gate = new Promise(resolve => { release = resolve }), blocked = new Promise(resolve => { intercepted = resolve })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/live-config.json', async route => { intercepted(); await gate; await route.continue() })
+  try {
+    await page.goto('/', { waitUntil: 'commit' })
+    await blocked
+    const button = page.locator('#practice')
+    await expect(button).toBeVisible()
+    await expect(button).toBeDisabled({ timeout: 500 })
+    await expect(button).toHaveText('LOADING…')
+    expect(await button.evaluate(el => getComputedStyle(el).animationName)).not.toBe('none')
+    release()
+    await expect(button).toBeEnabled()
+    await expect(button).toHaveText('PLAY NOW')
+    await button.click()
+    await expect(page.locator('#hud')).toContainText('battalions')
+    await expect(page.locator('#guidePanel')).toBeVisible()
+  } finally { release() }
+})
+
+test('PLAY NOW waits for account initialization before starting', async ({ page }) => {
+  let release, intercepted
+  const gate = new Promise(resolve => { release = resolve }), blocked = new Promise(resolve => { intercepted = resolve })
+  await page.route('**/account', async route => { intercepted(); await gate; await route.continue() })
+  try {
+    await page.goto('/', { waitUntil: 'commit' }); await blocked
+    await expect(page.locator('#practice')).toBeDisabled({ timeout: 500 })
+    release()
+    await expect(page.locator('#practice')).toBeEnabled()
+    await page.locator('#practice').click()
+    await expect(page.locator('#guidePanel')).toBeVisible()
+  } finally { release() }
+})
+
 test('a transient initial WebSocket close reopens the same match and receives frames', async ({ page }) => {
   await enter(page, 'Stream retry')
   await page.evaluate(() => {
