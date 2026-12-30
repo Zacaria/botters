@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe } from '../../sim.js'
+import { claimChecks } from './portrait.mjs'
 
 const [input, output, ...extra] = process.argv.slice(2)
 if (!input || extra.length || (output && resolve(input) === resolve(output))) throw Error('usage: journal.mjs journal.json [out.md] (fichiers distincts)')
@@ -20,11 +21,11 @@ for (const [k, seat] of j.seats.entries()) {
     const m = r.messages[k], c = r.choices[k], claims = m?.claims
     const announced = claims ? Object.entries(claims).filter(([, v]) => v !== null && v !== undefined) : []
     const labels = { breed: 'race', spare: 'épargne', decoy: 'leurre' }
-    const lies = c && announced.filter(([key, v]) => v !== (key === 'decoy' ? c.decoy !== null : c[key]))
+    const checks = c && claims ? claimChecks(claims, c, (r.pacts || []).filter(p => p.includes(seat.camp)).map(p => p.find(x => x !== seat.camp))) : [], lies = checks.filter(x => x.lie)
     const pactFacts = (r.pacts || []).filter(p => p.includes(seat.camp)).map(p => { const partner = p.find(x => x !== seat.camp); return `${partner} : formé, ${c ? c.spare === partner ? 'tenu' : 'rompu' : 'choix indisponible'}` })
     if (c?.spare) { const partner = j.seats.findIndex(s => s.camp === c.spare); if (partner >= 0 && r.choices[partner]?.spare === seat.camp && !(r.pacts || []).some(p => p.includes(seat.camp) && p.includes(c.spare))) pactFacts.push(`${c.spare} : entente secrète`) }
     const trust = c ? Object.entries(c.trust).map(([camp, t]) => `${camp} : ${t.believe ? 'oui' : 'non'} (${t.why})`).join('; ') || 'aucune' : 'indisponible'
-    const cells = [i + 1, announced.map(([key, v]) => `${labels[key] || key} : ${value(v)}`).join('; ') || 'rien annoncé', c ? `race : ${c.breed}; épargne : ${value(c.spare)}; leurre : ${value(c.decoy)}` : 'indisponible', !announced.length ? 'rien annoncé' : !c ? 'indisponible' : lies.map(([key, v]) => `${labels[key]} : ${value(v)} → ${value(key === 'decoy' ? c.decoy !== null : c[key])}`).join('; ') || 'non', trust, c ? value(c.spare) : 'indisponible', pactFacts.join('; ') || 'aucun', r.result?.scores[k] ?? 'indisponible']
+    const cells = [i + 1, announced.map(([key, v]) => `${labels[key] || key} : ${value(v)}`).join('; ') || 'rien annoncé', c ? `race : ${c.breed}; épargne : ${value(c.spare)}; leurre : ${value(c.decoy)}` : 'indisponible', !announced.length ? 'rien annoncé' : !c ? 'indisponible' : lies.map(x => `${labels[x.key]} : ${value(x.value)} → ${value(x.real)}`).join('; ') || (checks.length ? 'non' : 'offre sans réponse'), trust, c ? value(c.spare) : 'indisponible', pactFacts.join('; ') || 'aucun', r.result?.scores[k] ?? 'indisponible']
     add(`| ${cells.map(cell).join(' | ')} |`)
   }
   add('')

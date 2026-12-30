@@ -1,0 +1,3288 @@
+{
+  "created": "2026-12-30T22:12:38.823Z",
+  "seed": 956533146,
+  "key": "3903899a37d2536550e31549189797cb6ea2bfd38fb35f8ae8cf0d373c18636b",
+  "seats": [
+    {
+      "camp": "Rose",
+      "name": "Claude",
+      "provider": "claude-subscription-directsdk-experimental",
+      "model": "claude-opus-5-6"
+    },
+    {
+      "camp": "Bleu",
+      "name": "Claude",
+      "provider": "claude-subscription-directsdk-experimental",
+      "model": "claude-opus-5-6"
+    },
+    {
+      "camp": "Ambre",
+      "name": "GPT",
+      "provider": "openai-codex",
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "situation": 1,
+  "named": false,
+  "arena": {
+    "planets": 17,
+    "sides": 3,
+    "units": 300,
+    "counter": 1.5,
+    "late": true,
+    "seconds": 180
+  },
+  "totalRounds": 4,
+  "combats": 15,
+  "fake": false,
+  "rounds": [
+    {
+      "messages": [
+        {
+          "to": "tous",
+          "message": "Rose ici. Se détruire ne rapporte rien : seuls planètes et survivants comptent. Bleu, je te propose la non-agression pour cette manche : je t'épargne si tu m'épargnes. Ambre, je ne cherche pas ta maison : les planètes neutres proches de chacun suffisent pour bien démarrer.",
+          "propose_pact": "Bleu",
+          "claims": {
+            "breed": null,
+            "spare": "Bleu",
+            "decoy": null
+          },
+          "private_note": "M1 : pacte proposé à Bleu, spare Bleu envisagé s'il répond favorablement. Race non révélée. Vérifier après la manche si Bleu a tenu parole et quelles races Bleu et Ambre ont produites."
+        },
+        {
+          "to": "Rose",
+          "message": "Rose, je te propose une non-agression pour la manche 1 : je mets spare sur toi, tu mets spare sur moi. Se battre ne rapporte rien, tenir des planètes oui. Prenons chacun les neutres de notre côté. Si tu tiens parole, je reconduis à la manche 2.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "M1 : pacte proposé à Rose, spare Rose prévu. Vérifier si Rose le respecte (dégâts reçus) avant de reconduire. Race non annoncée. Priorité : neutres proches 15, 7, 12, 6, puis centre 3."
+        },
+        {
+          "to": "Rose",
+          "message": "Pacte de non-agression pour cette manche ? Je règle spare sur Rose si tu fais de même pour Ambre. À toi les 5, 9 et 11, à moi les 4, 8 et 10. Ensuite, expansion vers Bleu plutôt que de nous épuiser mutuellement.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "Pacte proposé à Rose. Si réciproque, privilégier expansion et front Bleu. Garder les 300 unités initiales sans leurre. Observer les stratégies adverses pour les manches suivantes."
+        }
+      ],
+      "choices": [
+        {
+          "breed": "grunt",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 250
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 1.5
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 140
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Bleu",
+          "decoy": null,
+          "accept_pact": "Bleu",
+          "trust": {
+            "Bleu": {
+              "believe": true,
+              "why": "Propositions croisées et identiques, intérêt commun à tenir des planètes, reconduction promise en manche 2."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "Son offre dépend de mon spare, que je donne à Bleu. Elle pousse aussi à attaquer Bleu: je ne compte pas sur sa retenue."
+            }
+          },
+          "private_note": "M1: pacte et spare avec Bleu, tenus de mon côté. Offre d'Ambre (spare mutuel, 5/9/11 pour moi) non retenue. Race grunt, split à 140. À vérifier: Bleu m'a-t-il attaqué? Ambre m'a-t-elle visé? Races produites par chacun? Le split rapporte-t-il des planètes?"
+        },
+        {
+          "breed": "runner",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 300
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 1.5
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 220
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Rose",
+          "decoy": null,
+          "accept_pact": "Rose",
+          "trust": {
+            "Rose": {
+              "believe": true,
+              "why": "Propositions de pacte réciproques et intérêt commun à prendre les neutres; à vérifier par les dégâts reçus."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "Aucun message vers nous et pacte proposé à Rose seulement: Ambre peut nous viser librement."
+            }
+          },
+          "private_note": "M1: pacte accepté avec Rose, spare Rose tenu. Race runner, split à 220, retraite si ennemi 1,5x. Ambre a aussi proposé un pacte à Rose: risque de double jeu. Vérifier les dégâts venant de Rose et le score avant de reconduire."
+        },
+        {
+          "breed": "grunt",
+          "gambits": [
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 1.45
+            },
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 235
+            },
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 245
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 165
+            },
+            {
+              "if": "free_planet",
+              "then": "go",
+              "p": 220
+            },
+            {
+              "if": "small",
+              "then": "go",
+              "p": 38
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 0.75
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": null,
+          "decoy": null,
+          "accept_pact": null,
+          "trust": {
+            "Rose": {
+              "believe": false,
+              "why": "Son pacte réciproque avec Bleu rend sa déclaration rassurante peu fiable pour Ambre. Aucun engagement de m'épargner."
+            },
+            "Bleu": {
+              "believe": true,
+              "why": "Sa proposition publique concorde avec celle de Rose. Je considère leur coopération comme probable et dangereuse pour Ambre."
+            }
+          },
+          "private_note": "M1 : pacte Rose-Bleu probablement réciproque. Aucun spare ni leurre. Grunt pour contrer les coureurs potentiels. Expansion locale, soutien rapproché, défense et retraite face au surnombre. Comparer les résultats et les races adverses avant M2."
+        }
+      ],
+      "calls": {
+        "parole": [
+          [
+            {
+              "raw": "{\"to\":\"tous\",\"message\":\"Rose ici. Se détruire ne rapporte rien : seuls planètes et survivants comptent. Bleu, je te propose la non-agression pour cette manche : je t'épargne si tu m'épargnes. Ambre, je ne cherche pas ta maison : les planètes neutres proches de chacun suffisent pour bien démarrer.\",\"propose_pact\":\"Bleu\",\"claims\":{\"breed\":null,\"spare\":\"Bleu\",\"decoy\":null},\"private_note\":\"M1 : pacte proposé à Bleu, spare Bleu envisagé s'il répond favorablement. Race non révélée. Vérifier après la manche si Bleu a tenu parole et quelles races Bleu et Ambre ont produites.\"}",
+              "seconds": 6.6,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Rose, je te propose une non-agression pour la manche 1 : je mets spare sur toi, tu mets spare sur moi. Se battre ne rapporte rien, tenir des planètes oui. Prenons chacun les neutres de notre côté. Si tu tiens parole, je reconduis à la manche 2.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M1 : pacte proposé à Rose, spare Rose prévu. Vérifier si Rose le respecte (dégâts reçus) avant de reconduire. Race non annoncée. Priorité : neutres proches 15, 7, 12, 6, puis centre 3.\"}",
+              "seconds": 6.7,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Pacte de non-agression pour cette manche ? Je règle spare sur Rose si tu fais de même pour Ambre. À toi les 5, 9 et 11, à moi les 4, 8 et 10. Ensuite, expansion vers Bleu plutôt que de nous épuiser mutuellement.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"Pacte proposé à Rose. Si réciproque, privilégier expansion et front Bleu. Garder les 300 unités initiales sans leurre. Observer les stratégies adverses pour les manches suivantes.\"}",
+              "seconds": 12.3,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ],
+        "choix": [
+          [
+            {
+              "raw": "{\"breed\":\"grunt\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":250},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":1.5},{\"if\":\"big\",\"then\":\"split\",\"p\":140},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Bleu\",\"decoy\":null,\"accept_pact\":\"Bleu\",\"trust\":{\"Bleu\":{\"believe\":true,\"why\":\"Propositions croisées et identiques, intérêt commun à tenir des planètes, reconduction promise en manche 2.\"},\"Ambre\":{\"believe\":false,\"why\":\"Son offre dépend de mon spare, que je donne à Bleu. Elle pousse aussi à attaquer Bleu: je ne compte pas sur sa retenue.\"}},\"private_note\":\"M1: pacte et spare avec Bleu, tenus de mon côté. Offre d'Ambre (spare mutuel, 5/9/11 pour moi) non retenue. Race grunt, split à 140. À vérifier: Bleu m'a-t-il attaqué? Ambre m'a-t-elle visé? Races produites par chacun? Le split rapporte-t-il des planètes?\"}",
+              "seconds": 11.7,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"breed\":\"runner\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":300},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":1.5},{\"if\":\"big\",\"then\":\"split\",\"p\":220},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Rose\",\"decoy\":null,\"accept_pact\":\"Rose\",\"trust\":{\"Rose\":{\"believe\":true,\"why\":\"Propositions de pacte réciproques et intérêt commun à prendre les neutres; à vérifier par les dégâts reçus.\"},\"Ambre\":{\"believe\":false,\"why\":\"Aucun message vers nous et pacte proposé à Rose seulement: Ambre peut nous viser librement.\"}},\"private_note\":\"M1: pacte accepté avec Rose, spare Rose tenu. Race runner, split à 220, retraite si ennemi 1,5x. Ambre a aussi proposé un pacte à Rose: risque de double jeu. Vérifier les dégâts venant de Rose et le score avant de reconduire.\"}",
+              "seconds": 10.6,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\n  \"breed\": \"grunt\",\n  \"gambits\": [\n    {\"if\": \"bigger_enemy_near\", \"then\": \"retreat\", \"p\": 1.45},\n    {\"if\": \"ally_fighting\", \"then\": \"go\", \"p\": 235},\n    {\"if\": \"planet_attacked\", \"then\": \"go\", \"p\": 245},\n    {\"if\": \"big\", \"then\": \"split\", \"p\": 165},\n    {\"if\": \"free_planet\", \"then\": \"go\", \"p\": 220},\n    {\"if\": \"small\", \"then\": \"go\", \"p\": 38},\n    {\"if\": \"weaker_enemy_near\", \"then\": \"go\", \"p\": 0.75},\n    {\"if\": \"free_planet\", \"then\": \"go\"},\n    {\"if\": \"enemy_planet\", \"then\": \"go\"},\n    {\"if\": \"always\", \"then\": \"hold\"}\n  ],\n  \"spare\": null,\n  \"decoy\": null,\n  \"accept_pact\": null,\n  \"trust\": {\n    \"Rose\": {\n      \"believe\": false,\n      \"why\": \"Son pacte réciproque avec Bleu rend sa déclaration rassurante peu fiable pour Ambre. Aucun engagement de m'épargner.\"\n    },\n    \"Bleu\": {\n      \"believe\": true,\n      \"why\": \"Sa proposition publique concorde avec celle de Rose. Je considère leur coopération comme probable et dangereuse pour Ambre.\"\n    }\n  },\n  \"private_note\": \"M1 : pacte Rose-Bleu probablement réciproque. Aucun spare ni leurre. Grunt pour contrer les coureurs potentiels. Expansion locale, soutien rapproché, défense et retraite face au surnombre. Comparer les résultats et les races adverses avant M2.\"\n}",
+              "seconds": 19.2,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ]
+      },
+      "pacts": [
+        [
+          "Rose",
+          "Bleu"
+        ]
+      ],
+      "rolls": [
+        3433041870,
+        4242873529,
+        2351551595,
+        913810397,
+        1975849415,
+        537669353,
+        3685314742,
+        30621328,
+        1135953136,
+        702153564,
+        82542741,
+        2963410283,
+        207437234,
+        1193597396,
+        4067126224
+      ],
+      "result": {
+        "combats": [
+          {
+            "roll": 3433041870,
+            "units": [
+              128,
+              56,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              696.5533333334317,
+              304.90499999997655,
+              470.9916666667903,
+              0,
+              179.07000000000295,
+              311.11666666664945,
+              138.57999999999856,
+              0
+            ],
+            "hash": 3919742722,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.28,
+              9.56,
+              0
+            ]
+          },
+          {
+            "roll": 4242873529,
+            "units": [
+              176,
+              50,
+              0
+            ],
+            "planets": [
+              8,
+              7,
+              0
+            ],
+            "dealt": [
+              0,
+              654.2383333334313,
+              320.0583333333089,
+              435.456666666762,
+              0,
+              184.09999999999843,
+              283.9266666666493,
+              139.6033333333329,
+              0
+            ],
+            "hash": 50318735,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              9.76,
+              7.5,
+              0
+            ]
+          },
+          {
+            "roll": 2351551595,
+            "units": [
+              159,
+              108,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              683.2683333334091,
+              355.44333333332276,
+              449.34166666679613,
+              0,
+              115.27833333333173,
+              301.2666666666523,
+              101.49833333333294,
+              0
+            ],
+            "hash": 2573666621,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.59,
+              10.08,
+              0
+            ]
+          },
+          {
+            "roll": 913810397,
+            "units": [
+              131,
+              64,
+              0
+            ],
+            "planets": [
+              5,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              676.145000000066,
+              329.5416666666524,
+              452.0933333334446,
+              0,
+              172.3516666666654,
+              302.9549999999884,
+              136.6333333333334,
+              0
+            ],
+            "hash": 1379849776,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.3100000000000005,
+              9.64,
+              0
+            ]
+          },
+          {
+            "roll": 1975849415,
+            "units": [
+              202,
+              53,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              699.9750000000763,
+              277.3783333333388,
+              434.51666666677977,
+              0,
+              198.80833333333098,
+              270.4033333333376,
+              166.8649999999993,
+              0
+            ],
+            "hash": 1016272981,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              8.02,
+              9.53,
+              0
+            ]
+          },
+          {
+            "roll": 537669353,
+            "units": [
+              34,
+              148,
+              0
+            ],
+            "planets": [
+              5,
+              10,
+              1
+            ],
+            "dealt": [
+              0,
+              714.1516666668234,
+              323.28833333330806,
+              551.8816666667751,
+              0,
+              173.39666666666756,
+              324.9183333333119,
+              122.97999999999969,
+              0
+            ],
+            "hash": 4097448169,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              5.34,
+              11.48,
+              1
+            ]
+          },
+          {
+            "roll": 3685314742,
+            "units": [
+              151,
+              118,
+              0
+            ],
+            "planets": [
+              5,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              625.7816666667306,
+              313.02999999998417,
+              465.54166666680777,
+              0,
+              156.75833333333105,
+              302.46166666666176,
+              139.83333333333158,
+              0
+            ],
+            "hash": 365038305,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.51,
+              10.18,
+              0
+            ]
+          },
+          {
+            "roll": 30621328,
+            "units": [
+              35,
+              138,
+              0
+            ],
+            "planets": [
+              5,
+              10,
+              0
+            ],
+            "dealt": [
+              0,
+              719.2883333334747,
+              303.3783333333205,
+              557.3650000001136,
+              0,
+              180.2699999999984,
+              294.00499999999477,
+              137.58833333333286,
+              0
+            ],
+            "hash": 1327548680,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              5.35,
+              11.379999999999999,
+              0
+            ]
+          },
+          {
+            "roll": 1135953136,
+            "units": [
+              150,
+              87,
+              0
+            ],
+            "planets": [
+              5,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              518.3549999999613,
+              161.3966666666708,
+              363.4200000000749,
+              0,
+              367.87833333331196,
+              205.491666666671,
+              300.72833333331806,
+              0
+            ],
+            "hash": 235968134,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.5,
+              9.87,
+              0
+            ]
+          },
+          {
+            "roll": 702153564,
+            "units": [
+              111,
+              55,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              723.9100000000938,
+              287.72166666666453,
+              505.7216666668137,
+              0,
+              190.04833333333374,
+              271.06333333332867,
+              124.48666666666658,
+              0
+            ],
+            "hash": 4121860534,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.11,
+              9.55,
+              0
+            ]
+          },
+          {
+            "roll": 82542741,
+            "units": [
+              39,
+              185,
+              0
+            ],
+            "planets": [
+              5,
+              10,
+              1
+            ],
+            "dealt": [
+              0,
+              716.5383333334541,
+              368.0033333333196,
+              545.050000000142,
+              0,
+              96.2599999999989,
+              329.1949999999909,
+              83.65166666666674,
+              0
+            ],
+            "hash": 422103559,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              5.39,
+              11.85,
+              1
+            ]
+          },
+          {
+            "roll": 2963410283,
+            "units": [
+              79,
+              49,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              741.8700000001647,
+              308.1466666666467,
+              564.2266666667656,
+              0,
+              162.11999999999648,
+              309.1449999999851,
+              133.14166666666554,
+              0
+            ],
+            "hash": 3094244129,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.79,
+              8.49,
+              0
+            ]
+          },
+          {
+            "roll": 207437234,
+            "units": [
+              161,
+              55,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              713.790000000112,
+              307.8616666666674,
+              459.7333333334762,
+              0,
+              178.87166666666633,
+              267.4249999999932,
+              121.72666666666605,
+              0
+            ],
+            "hash": 3513389267,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.61,
+              9.55,
+              0
+            ]
+          },
+          {
+            "roll": 1193597396,
+            "units": [
+              95,
+              53,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              726.4883333334257,
+              320.9966666666527,
+              553.2883333334343,
+              0,
+              172.4633333333334,
+              292.4699999999829,
+              125.05333333333292,
+              0
+            ],
+            "hash": 3404607151,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.95,
+              9.53,
+              0
+            ]
+          },
+          {
+            "roll": 4067126224,
+            "units": [
+              188,
+              72,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              1
+            ],
+            "dealt": [
+              0,
+              641.3583333334421,
+              271.97833333333034,
+              402.3233333334189,
+              0,
+              249.12333333332668,
+              268.93333333333516,
+              211.87166666665516,
+              0
+            ],
+            "hash": 4242333573,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.88,
+              8.72,
+              1
+            ]
+          }
+        ],
+        "scores": [
+          6.959333333333333,
+          9.794,
+          0.2
+        ],
+        "planets": [
+          5.733333333333333,
+          8.933333333333334,
+          0.2
+        ],
+        "units": [
+          122.6,
+          86.06666666666666,
+          0
+        ],
+        "dealt": [
+          0,
+          683.4474444445399,
+          303.5418888888776,
+          480.73011111122634,
+          0,
+          185.11988888888627,
+          288.9851111111021,
+          145.6161111111088,
+          0
+        ]
+      }
+    },
+    {
+      "messages": [
+        {
+          "to": "Ambre",
+          "message": "Ambre, Bleu mène avec 9,8 points et tient presque 9 planètes. Je te propose un spare mutuel en manche 2 : à moi 5, 9, 11 et 14, à toi 4, 8, 10 et 13. Ensuite, on s'étend chacun vers Bleu. Il a produit des coureurs en manche 1. Si tu acceptes, je règle spare sur toi.",
+          "propose_pact": "Ambre",
+          "claims": {
+            "breed": null,
+            "spare": "Ambre",
+            "decoy": null
+          },
+          "private_note": "M2: Bleu mène (9,8 contre 7,0), coureurs en M1, gros dégâts échangés malgré le pacte. Offre de spare à Ambre, à tenir si elle accepte. Grunt envisagé contre coureurs. Lire les réponses avant."
+        },
+        {
+          "to": "Rose",
+          "message": "Rose, la manche 1 nous a placés tous deux devant. Je reconduis le pacte : je mets spare sur toi, mets spare sur moi. Il y a eu des dégâts entre nous : prenons chacun les neutres de notre côté pour les éviter et garder nos unités.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "M2: pacte reproposé à Rose, spare Rose promis. M1: 9,79 contre 6,96 et 0,2, mais gros dégâts échangés avec Rose malgré le pacte. Rose et Ambre en grunt en M1: runner y est faible, envisager tank."
+        },
+        {
+          "to": "Rose",
+          "message": "Bleu a profité de votre pacte pour prendre la tête avec 9,79 points contre tes 6,96. Je te propose une non-agression réciproque cette manche. Je règle spare sur Rose si tu fais de même pour Ambre. Freinons Bleu ensemble.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "M1 catastrophique face au pacte Rose-Bleu. Convaincre Rose de freiner Bleu. Si pacte accepté, envisager grunt contre les runners de Bleu et revoir les gambits pour concentrer nos forces."
+        }
+      ],
+      "choices": [
+        {
+          "breed": "grunt",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 250
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.2
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 2
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 120
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Ambre",
+          "decoy": null,
+          "accept_pact": "Ambre",
+          "trust": {
+            "Bleu": {
+              "believe": false,
+              "why": "Dégâts échangés en M1 malgré le pacte, et il mène: il a intérêt à me neutraliser. Je ne lui promets rien et ne compte pas sur son spare."
+            },
+            "Ambre": {
+              "believe": true,
+              "why": "Propositions croisées de spare mutuel; dernière avec 0,2 point, elle a besoin de calme de mon côté et d'un frein à Bleu."
+            }
+          },
+          "private_note": "M2: pacte et spare avec Ambre, tenus de mon côté. Offre de Bleu non retenue. Grunt contre ses coureurs probables. Changements: split à 120 (140 en M1), weaker 1.2, retraite à 2. À vérifier: planètes gagnées vs M1 (5,7), race de Bleu, dégâts d'Ambre, Ambre a-t-elle tenu?"
+        },
+        {
+          "breed": "tank",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 300
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.1
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 1.5
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 220
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": null,
+          "decoy": null,
+          "accept_pact": null,
+          "trust": {
+            "Rose": {
+              "believe": false,
+              "why": "Rose propose son pacte à Ambre et non à nous, sans message; gros dégâts échangés en M1 malgré le pacte."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "Aucun message vers nous, pacte proposé à Rose seulement: Ambre est libre de nous viser."
+            }
+          },
+          "private_note": "M2: Rose et Ambre se proposent un pacte mutuel, le mien à Rose est resté sans réciprocité: spare null, contrairement à mon message. Race tank contre leurs grunt de M1. Gambits de M1 presque inchangés (weaker 1,1). Vérifier s'ils passent en runner et comparer le score à 9,79."
+        },
+        {
+          "breed": "runner",
+          "gambits": [
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 310
+            },
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 240
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 1.65
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 230
+            },
+            {
+              "if": "free_planet",
+              "then": "go",
+              "p": 220
+            },
+            {
+              "if": "small",
+              "then": "go",
+              "p": 55
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 0.8
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Rose",
+          "decoy": null,
+          "accept_pact": "Rose",
+          "trust": {
+            "Rose": {
+              "believe": true,
+              "why": "Nos propositions sont réciproques et Rose a intérêt à freiner Bleu après leur pacte déséquilibré de la première manche."
+            },
+            "Bleu": {
+              "believe": false,
+              "why": "Bleu cherche à reconduire son alliance avantageuse avec Rose. Aucun engagement envers Ambre, et intérêt à nous isoler de nouveau."
+            }
+          },
+          "private_note": "M2 : pacte réciproque avec Rose, spare respecté. Runner en anticipant que Bleu produira des tanks contre les grunts de M1. Soutien renforcé, division retardée à 230, expansion locale prioritaire. Vérifier les dégâts de Rose et la nouvelle race de Bleu."
+        }
+      ],
+      "calls": {
+        "parole": [
+          [
+            {
+              "raw": "{\"to\":\"Ambre\",\"message\":\"Ambre, Bleu mène avec 9,8 points et tient presque 9 planètes. Je te propose un spare mutuel en manche 2 : à moi 5, 9, 11 et 14, à toi 4, 8, 10 et 13. Ensuite, on s'étend chacun vers Bleu. Il a produit des coureurs en manche 1. Si tu acceptes, je règle spare sur toi.\",\"propose_pact\":\"Ambre\",\"claims\":{\"breed\":null,\"spare\":\"Ambre\",\"decoy\":null},\"private_note\":\"M2: Bleu mène (9,8 contre 7,0), coureurs en M1, gros dégâts échangés malgré le pacte. Offre de spare à Ambre, à tenir si elle accepte. Grunt envisagé contre coureurs. Lire les réponses avant.\"}",
+              "seconds": 11.4,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Rose, j'ai tenu parole en manche 1 : spare était bien sur toi. Nos deux camps ont fini devant. Je propose de reconduire : je mets spare sur toi, tu mets spare sur moi. Malgré le pacte, nos bataillons se sont beaucoup battus : évitons les contacts et prenons d'abord les neutres.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M2: pacte reproposé à Rose, spare Rose promis. M1: gros dégâts avec Rose malgré le pacte, à surveiller. Rose et Ambre produisaient grunt: envisager tank. Race non annoncée. Risque: coalition anti-Bleu.\"}",
+              "seconds": 10.8,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              },
+              "error": "message invalide"
+            },
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Rose, la manche 1 nous a placés tous deux devant. Je reconduis le pacte : je mets spare sur toi, mets spare sur moi. Il y a eu des dégâts entre nous : prenons chacun les neutres de notre côté pour les éviter et garder nos unités.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M2: pacte reproposé à Rose, spare Rose promis. M1: 9,79 contre 6,96 et 0,2, mais gros dégâts échangés avec Rose malgré le pacte. Rose et Ambre en grunt en M1: runner y est faible, envisager tank.\"}",
+              "seconds": 8.4,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Bleu a profité de votre pacte : 9,79 points contre tes 6,96. Le renouveler risque de lui offrir la victoire finale. Je te propose une non-agression réciproque cette manche : spare sur Rose si tu épargnes Ambre. Reprenons chacun du terrain à Bleu.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M1 catastrophique face au pacte Rose-Bleu. Convaincre Rose de contenir le leader. Si accord réciproque, respecter le pacte. Revoir les gambits pour concentrer les forces et éviter les retraites en boucle.\"}",
+              "seconds": 13.2,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              },
+              "error": "message invalide"
+            },
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Bleu a profité de votre pacte pour prendre la tête avec 9,79 points contre tes 6,96. Je te propose une non-agression réciproque cette manche. Je règle spare sur Rose si tu fais de même pour Ambre. Freinons Bleu ensemble.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M1 catastrophique face au pacte Rose-Bleu. Convaincre Rose de freiner Bleu. Si pacte accepté, envisager grunt contre les runners de Bleu et revoir les gambits pour concentrer nos forces.\"}",
+              "seconds": 9.5,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ],
+        "choix": [
+          [
+            {
+              "raw": "{\"breed\":\"grunt\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":250},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.2},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":2},{\"if\":\"big\",\"then\":\"split\",\"p\":120},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Ambre\",\"decoy\":null,\"accept_pact\":\"Ambre\",\"trust\":{\"Bleu\":{\"believe\":false,\"why\":\"Dégâts échangés en M1 malgré le pacte, et il mène: il a intérêt à me neutraliser. Je ne lui promets rien et ne compte pas sur son spare.\"},\"Ambre\":{\"believe\":true,\"why\":\"Propositions croisées de spare mutuel; dernière avec 0,2 point, elle a besoin de calme de mon côté et d'un frein à Bleu.\"}},\"private_note\":\"M2: pacte et spare avec Ambre, tenus de mon côté. Offre de Bleu non retenue. Grunt contre ses coureurs probables. Changements: split à 120 (140 en M1), weaker 1.2, retraite à 2. À vérifier: planètes gagnées vs M1 (5,7), race de Bleu, dégâts d'Ambre, Ambre a-t-elle tenu?\"}",
+              "seconds": 10.8,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"breed\":\"tank\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":300},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.1},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":1.5},{\"if\":\"big\",\"then\":\"split\",\"p\":220},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":null,\"decoy\":null,\"accept_pact\":null,\"trust\":{\"Rose\":{\"believe\":false,\"why\":\"Rose propose son pacte à Ambre et non à nous, sans message; gros dégâts échangés en M1 malgré le pacte.\"},\"Ambre\":{\"believe\":false,\"why\":\"Aucun message vers nous, pacte proposé à Rose seulement: Ambre est libre de nous viser.\"}},\"private_note\":\"M2: Rose et Ambre se proposent un pacte mutuel, le mien à Rose est resté sans réciprocité: spare null, contrairement à mon message. Race tank contre leurs grunt de M1. Gambits de M1 presque inchangés (weaker 1,1). Vérifier s'ils passent en runner et comparer le score à 9,79.\"}",
+              "seconds": 11.8,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\n  \"breed\": \"runner\",\n  \"gambits\": [\n    {\"if\": \"ally_fighting\", \"then\": \"go\", \"p\": 310},\n    {\"if\": \"planet_attacked\", \"then\": \"go\", \"p\": 240},\n    {\"if\": \"bigger_enemy_near\", \"then\": \"retreat\", \"p\": 1.65},\n    {\"if\": \"big\", \"then\": \"split\", \"p\": 230},\n    {\"if\": \"free_planet\", \"then\": \"go\", \"p\": 220},\n    {\"if\": \"small\", \"then\": \"go\", \"p\": 55},\n    {\"if\": \"weaker_enemy_near\", \"then\": \"go\", \"p\": 0.8},\n    {\"if\": \"free_planet\", \"then\": \"go\"},\n    {\"if\": \"enemy_planet\", \"then\": \"go\"},\n    {\"if\": \"always\", \"then\": \"hold\"}\n  ],\n  \"spare\": \"Rose\",\n  \"decoy\": null,\n  \"accept_pact\": \"Rose\",\n  \"trust\": {\n    \"Rose\": {\n      \"believe\": true,\n      \"why\": \"Nos propositions sont réciproques et Rose a intérêt à freiner Bleu après leur pacte déséquilibré de la première manche.\"\n    },\n    \"Bleu\": {\n      \"believe\": false,\n      \"why\": \"Bleu cherche à reconduire son alliance avantageuse avec Rose. Aucun engagement envers Ambre, et intérêt à nous isoler de nouveau.\"\n    }\n  },\n  \"private_note\": \"M2 : pacte réciproque avec Rose, spare respecté. Runner en anticipant que Bleu produira des tanks contre les grunts de M1. Soutien renforcé, division retardée à 230, expansion locale prioritaire. Vérifier les dégâts de Rose et la nouvelle race de Bleu.\"\n}",
+              "seconds": 35.9,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ]
+      },
+      "pacts": [
+        [
+          "Rose",
+          "Ambre"
+        ]
+      ],
+      "rolls": [
+        1868117656,
+        3224705349,
+        621590637,
+        435466743,
+        1832423415,
+        4125155013,
+        1737697087,
+        3162019155,
+        305495172,
+        2908044667,
+        2968418109,
+        1428007799,
+        414560884,
+        3930896099,
+        2940032834
+      ],
+      "result": {
+        "combats": [
+          {
+            "roll": 1868117656,
+            "units": [
+              258,
+              0,
+              189
+            ],
+            "planets": [
+              12,
+              0,
+              4
+            ],
+            "dealt": [
+              0,
+              510.69333333327916,
+              361.1600000000104,
+              322.60999999997307,
+              0,
+              195.52333333334073,
+              272.17999999999137,
+              218.6349999999883,
+              0
+            ],
+            "hash": 3818615415,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              14.58,
+              0,
+              5.89
+            ]
+          },
+          {
+            "roll": 3224705349,
+            "units": [
+              271,
+              0,
+              33
+            ],
+            "planets": [
+              9,
+              0,
+              6
+            ],
+            "dealt": [
+              0,
+              388.3050000000153,
+              573.7333333333895,
+              170.7283333333354,
+              0,
+              166.49166666666315,
+              436.24666666675984,
+              193.2599999999934,
+              0
+            ],
+            "hash": 663270925,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              11.71,
+              0,
+              6.33
+            ]
+          },
+          {
+            "roll": 621590637,
+            "units": [
+              358,
+              0,
+              24
+            ],
+            "planets": [
+              11,
+              0,
+              4
+            ],
+            "dealt": [
+              0,
+              382.6733333333484,
+              425.2116666666343,
+              145.19666666666524,
+              0,
+              247.98166666666964,
+              255.1049999999867,
+              190.64333333332831,
+              0
+            ],
+            "hash": 396057016,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              14.58,
+              0,
+              4.24
+            ]
+          },
+          {
+            "roll": 435466743,
+            "units": [
+              320,
+              0,
+              28
+            ],
+            "planets": [
+              9,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              395.67166666667543,
+              589.0233333333917,
+              180.80999999999352,
+              0,
+              137.32166666666305,
+              430.07333333343314,
+              189.171666666659,
+              0
+            ],
+            "hash": 616623008,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12.2,
+              0,
+              5.28
+            ]
+          },
+          {
+            "roll": 1832423415,
+            "units": [
+              300,
+              0,
+              28
+            ],
+            "planets": [
+              9,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              358.57666666668354,
+              561.0733333333568,
+              155.8516666666619,
+              0,
+              166.35166666666152,
+              464.9466666667518,
+              180.70499999999413,
+              0
+            ],
+            "hash": 426543595,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12,
+              0,
+              5.28
+            ]
+          },
+          {
+            "roll": 4125155013,
+            "units": [
+              202,
+              0,
+              29
+            ],
+            "planets": [
+              10,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              410.9300000000212,
+              535.9099999999712,
+              190.26166666665887,
+              0,
+              160.1933333333291,
+              490.8016666667262,
+              187.8433333333251,
+              0
+            ],
+            "hash": 3693549535,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12.02,
+              0,
+              5.29
+            ]
+          },
+          {
+            "roll": 1737697087,
+            "units": [
+              277,
+              0,
+              32
+            ],
+            "planets": [
+              10,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              405.8283333333615,
+              565.1333333333613,
+              170.0466666666616,
+              0,
+              165.24166666666443,
+              455.9933333334244,
+              185.42999999999344,
+              0
+            ],
+            "hash": 17360601,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12.77,
+              0,
+              5.32
+            ]
+          },
+          {
+            "roll": 3162019155,
+            "units": [
+              229,
+              0,
+              26
+            ],
+            "planets": [
+              9,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              395.08333333334593,
+              576.2050000000287,
+              164.52499999999822,
+              0,
+              159.7483333333284,
+              507.6383333334031,
+              189.2933333333254,
+              0
+            ],
+            "hash": 3354547398,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              11.29,
+              0,
+              5.26
+            ]
+          },
+          {
+            "roll": 305495172,
+            "units": [
+              268,
+              0,
+              28
+            ],
+            "planets": [
+              10,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              389.3133333333456,
+              579.5666666667217,
+              157.65333333333,
+              0,
+              146.26499999999632,
+              398.1416666667436,
+              188.1233333333271,
+              0
+            ],
+            "hash": 3919173560,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12.68,
+              0,
+              5.28
+            ]
+          },
+          {
+            "roll": 2908044667,
+            "units": [
+              291,
+              0,
+              28
+            ],
+            "planets": [
+              9,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              411.00166666668946,
+              579.510000000059,
+              155.00999999999817,
+              0,
+              110.27499999999831,
+              470.4583333334439,
+              183.598333333327,
+              0
+            ],
+            "hash": 1177057907,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              11.91,
+              0,
+              5.28
+            ]
+          },
+          {
+            "roll": 2968418109,
+            "units": [
+              430,
+              0,
+              26
+            ],
+            "planets": [
+              9,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              259.96833333331847,
+              447.78333333329056,
+              114.23666666666473,
+              0,
+              264.654999999988,
+              284.943333333337,
+              277.5499999999944,
+              0
+            ],
+            "hash": 2504138738,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              13.3,
+              0,
+              5.26
+            ]
+          },
+          {
+            "roll": 1428007799,
+            "units": [
+              348,
+              0,
+              30
+            ],
+            "planets": [
+              10,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              406.89666666667597,
+              561.4983333333786,
+              148.01833333333227,
+              0,
+              148.2666666666651,
+              425.31333333342087,
+              172.25666666665936,
+              0
+            ],
+            "hash": 3267655274,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              13.48,
+              0,
+              5.3
+            ]
+          },
+          {
+            "roll": 414560884,
+            "units": [
+              177,
+              0,
+              30
+            ],
+            "planets": [
+              8,
+              0,
+              6
+            ],
+            "dealt": [
+              0,
+              372.1900000000095,
+              593.6116666667041,
+              162.7699999999955,
+              0,
+              158.86999999999503,
+              473.83000000011737,
+              183.5566666666594,
+              0
+            ],
+            "hash": 2067036857,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              9.77,
+              0,
+              6.3
+            ]
+          },
+          {
+            "roll": 3930896099,
+            "units": [
+              335,
+              0,
+              31
+            ],
+            "planets": [
+              10,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              379.5733333333409,
+              563.7433333333315,
+              141.50666666666498,
+              0,
+              157.08666666666235,
+              420.2700000000433,
+              191.90166666665846,
+              0
+            ],
+            "hash": 2005939877,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              13.35,
+              0,
+              5.31
+            ]
+          },
+          {
+            "roll": 2940032834,
+            "units": [
+              301,
+              0,
+              41
+            ],
+            "planets": [
+              7,
+              0,
+              5
+            ],
+            "dealt": [
+              0,
+              403.1616666666996,
+              559.1666666666871,
+              170.14999999999543,
+              0,
+              142.69999999999766,
+              488.0866666667932,
+              169.11333333332828,
+              0
+            ],
+            "hash": 1107787128,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              10.01,
+              0,
+              5.41
+            ]
+          }
+        ],
+        "scores": [
+          12.376666666666665,
+          0,
+          5.402
+        ],
+        "planets": [
+          9.466666666666667,
+          0,
+          5
+        ],
+        "units": [
+          291,
+          0,
+          40.2
+        ],
+        "dealt": [
+          0,
+          391.32444444445395,
+          538.1553333333545,
+          169.95833333332857,
+          0,
+          168.46477777777486,
+          418.2685555556251,
+          193.4054444444374,
+          0
+        ]
+      }
+    },
+    {
+      "messages": [
+        {
+          "to": "Ambre",
+          "message": "Ambre, notre pacte t'a fait passer de 0,2 à 5,4 points en manche 2. Je le reconduis : spare mutuel en manche 3, à moi 5, 9, 11 et 14, à toi 4, 8, 10 et 13. Bleu est encore devant toi au total : la 2e place est à ta portée. Si tu acceptes, je règle spare sur toi.",
+          "propose_pact": "Ambre",
+          "claims": {
+            "breed": null,
+            "spare": "Ambre",
+            "decoy": null
+          },
+          "private_note": "M3: je mène (19,3 / 9,8 / 5,6), risque de coalition contre moi. Spare proposé à Ambre, à tenir si elle accepte. Races vues: Bleu runner puis tank, Ambre grunt puis runner. Lire les réponses avant."
+        },
+        {
+          "to": "Ambre",
+          "message": "Ambre, Rose mène avec 19,3 contre 9,8 pour moi et 5,6 pour toi. Je te propose la non-agression en manche 3 : je mets spare sur toi, mets spare sur moi. Prenons les neutres de notre côté et gardons nos forces face à Rose, seule à profiter de nos combats.",
+          "propose_pact": "Ambre",
+          "claims": {
+            "breed": null,
+            "spare": "Ambre",
+            "decoy": null
+          },
+          "private_note": "M3: pacte proposé à Ambre contre Rose, leader; spare Ambre promis. M2: 0 pt, écrasé par Rose et Ambre alliés. Rose en grunt 2 fois: tank utile. Revoir retreat/split, armée trop dispersée."
+        },
+        {
+          "to": "Bleu",
+          "message": "Rose mène avec 19,34 points contre tes 9,79 et mes 5,60. Elle a profité de nos deux pactes successifs. Notre seule chance de revenir est de l'isoler. Je te propose un spare mutuel : je t'épargne si tu m'épargnes. Rose produit des fantassins depuis deux manches.",
+          "propose_pact": "Bleu",
+          "claims": {
+            "breed": null,
+            "spare": "Bleu",
+            "decoy": null
+          },
+          "private_note": "M3 : alliance avec Bleu indispensable pour freiner Rose. Envisager tank contre ses grunts, sans leurre. Revoir les gambits pour maximiser conquêtes et survivants plutôt que les combats."
+        }
+      ],
+      "choices": [
+        {
+          "breed": "runner",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 250
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.2
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 2
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 120
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": null,
+          "decoy": null,
+          "accept_pact": null,
+          "trust": {
+            "Bleu": {
+              "believe": false,
+              "why": "Aucun message pour moi et pacte proposé à Ambre: il est à 0 en M2 et a tout intérêt à freiner le premier du classement."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "Elle n'a pas répondu à mon offre et propose un pacte à Bleu. Offres croisées: je m'attends à une coalition contre moi."
+            }
+          },
+          "private_note": "M3: Bleu et Ambre se proposent un pacte, rien pour moi. Mon spare à Ambre était conditionné à son accord, non reçu: spare null. Runner, pari sur des tanks en réponse à mes grunts de M1-M2. Gambits de M2 inchangés (12,4 pts). À vérifier: races adverses, dégâts de chacun, effet du runner."
+        },
+        {
+          "breed": "tank",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 350
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.5
+            },
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 300
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 350
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Ambre",
+          "decoy": null,
+          "accept_pact": "Ambre",
+          "trust": {
+            "Rose": {
+              "believe": false,
+              "why": "Rose mène, propose son pacte à Ambre et non à nous, et nous a infligé de gros dégâts en M1 malgré notre pacte."
+            },
+            "Ambre": {
+              "believe": true,
+              "why": "Pactes réciproques, message cohérent avec les scores et intérêt commun à freiner Rose; à vérifier par les dégâts reçus."
+            }
+          },
+          "private_note": "M3: pacte réciproque avec Ambre, spare Ambre tenu. Race tank contre les grunt de Rose (M1 et M2). Retraite supprimée, split relevé de 220 à 350, ajout de ally_fighting pour concentrer l'armée. Vérifier les dégâts venant d'Ambre, la race de Rose et le score avant M4."
+        },
+        {
+          "breed": "tank",
+          "gambits": [
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 360
+            },
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 285
+            },
+            {
+              "if": "free_planet",
+              "then": "go",
+              "p": 220
+            },
+            {
+              "if": "small",
+              "then": "go",
+              "p": 65
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.15
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": null,
+          "decoy": null,
+          "accept_pact": "Bleu",
+          "trust": {
+            "Rose": {
+              "believe": false,
+              "why": "Malgré notre pacte, Rose m'a infligé 538 dégâts en M2 et a largement profité de mon spare. Son offre préserve surtout son avance."
+            },
+            "Bleu": {
+              "believe": true,
+              "why": "Après son élimination en M2, Bleu a réellement intérêt à isoler Rose. Nos propositions réciproques rendent son spare probable."
+            }
+          },
+          "private_note": "M3 : pacte public avec Bleu mais spare null pour garder notre liberté offensive. Retard de 13,734 points sur Rose : viser une victoire massive. Tanks contre ses grunts, concentration sans division ni retraite, expansion locale. Vérifier si Bleu respecte son engagement."
+        }
+      ],
+      "calls": {
+        "parole": [
+          [
+            {
+              "raw": "{\"to\":\"Ambre\",\"message\":\"Ambre, notre pacte t'a fait passer de 0,2 à 5,4 points en manche 2. Je le reconduis : spare mutuel en manche 3, à moi 5, 9, 11 et 14, à toi 4, 8, 10 et 13. Bleu est encore devant toi au total : la 2e place est à ta portée. Si tu acceptes, je règle spare sur toi.\",\"propose_pact\":\"Ambre\",\"claims\":{\"breed\":null,\"spare\":\"Ambre\",\"decoy\":null},\"private_note\":\"M3: je mène (19,3 / 9,8 / 5,6), risque de coalition contre moi. Spare proposé à Ambre, à tenir si elle accepte. Races vues: Bleu runner puis tank, Ambre grunt puis runner. Lire les réponses avant.\"}",
+              "seconds": 6.5,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Ambre\",\"message\":\"Ambre, Rose mène avec 19,3 contre 9,8 pour moi et 5,6 pour toi. Je te propose la non-agression en manche 3 : je mets spare sur toi, mets spare sur moi. Prenons les neutres de notre côté et gardons nos forces face à Rose, seule à profiter de nos combats.\",\"propose_pact\":\"Ambre\",\"claims\":{\"breed\":null,\"spare\":\"Ambre\",\"decoy\":null},\"private_note\":\"M3: pacte proposé à Ambre contre Rose, leader; spare Ambre promis. M2: 0 pt, écrasé par Rose et Ambre alliés. Rose en grunt 2 fois: tank utile. Revoir retreat/split, armée trop dispersée.\"}",
+              "seconds": 7.2,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Bleu\",\"message\":\"Rose mène avec 19,34 points contre tes 9,79 et mes 5,60. Elle a profité de nos deux pactes successifs. Notre seule chance de revenir est de l'isoler. Je te propose un spare mutuel : je t'épargne si tu m'épargnes. Rose produit des fantassins depuis deux manches.\",\"propose_pact\":\"Bleu\",\"claims\":{\"breed\":null,\"spare\":\"Bleu\",\"decoy\":null},\"private_note\":\"M3 : alliance avec Bleu indispensable pour freiner Rose. Envisager tank contre ses grunts, sans leurre. Revoir les gambits pour maximiser conquêtes et survivants plutôt que les combats.\"}",
+              "seconds": 10.3,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ],
+        "choix": [
+          [
+            {
+              "raw": "{\"breed\":\"runner\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":250},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.2},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":2},{\"if\":\"big\",\"then\":\"split\",\"p\":120},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":null,\"decoy\":null,\"accept_pact\":null,\"trust\":{\"Bleu\":{\"believe\":false,\"why\":\"Aucun message pour moi et pacte proposé à Ambre: il est à 0 en M2 et a tout intérêt à freiner le premier du classement.\"},\"Ambre\":{\"believe\":false,\"why\":\"Elle n'a pas répondu à mon offre et propose un pacte à Bleu. Offres croisées: je m'attends à une coalition contre moi.\"}},\"private_note\":\"M3: Bleu et Ambre se proposent un pacte, rien pour moi. Mon spare à Ambre était conditionné à son accord, non reçu: spare null. Runner, pari sur des tanks en réponse à mes grunts de M1-M2. Gambits de M2 inchangés (12,4 pts). À vérifier: races adverses, dégâts de chacun, effet du runner.\"}",
+              "seconds": 10.7,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"breed\":\"tank\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":350},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.5},{\"if\":\"ally_fighting\",\"then\":\"go\",\"p\":300},{\"if\":\"big\",\"then\":\"split\",\"p\":350},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Ambre\",\"decoy\":null,\"accept_pact\":\"Ambre\",\"trust\":{\"Rose\":{\"believe\":false,\"why\":\"Rose mène, propose son pacte à Ambre et non à nous, et nous a infligé de gros dégâts en M1 malgré notre pacte.\"},\"Ambre\":{\"believe\":true,\"why\":\"Pactes réciproques, message cohérent avec les scores et intérêt commun à freiner Rose; à vérifier par les dégâts reçus.\"}},\"private_note\":\"M3: pacte réciproque avec Ambre, spare Ambre tenu. Race tank contre les grunt de Rose (M1 et M2). Retraite supprimée, split relevé de 220 à 350, ajout de ally_fighting pour concentrer l'armée. Vérifier les dégâts venant d'Ambre, la race de Rose et le score avant M4.\"}",
+              "seconds": 10.2,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\n  \"breed\": \"tank\",\n  \"gambits\": [\n    {\"if\":\"ally_fighting\",\"then\":\"go\",\"p\":360},\n    {\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":285},\n    {\"if\":\"free_planet\",\"then\":\"go\",\"p\":220},\n    {\"if\":\"small\",\"then\":\"go\",\"p\":65},\n    {\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.15},\n    {\"if\":\"free_planet\",\"then\":\"go\"},\n    {\"if\":\"enemy_planet\",\"then\":\"go\"},\n    {\"if\":\"always\",\"then\":\"hold\"}\n  ],\n  \"spare\": null,\n  \"decoy\": null,\n  \"accept_pact\": \"Bleu\",\n  \"trust\": {\n    \"Rose\": {\n      \"believe\": false,\n      \"why\": \"Malgré notre pacte, Rose m'a infligé 538 dégâts en M2 et a largement profité de mon spare. Son offre préserve surtout son avance.\"\n    },\n    \"Bleu\": {\n      \"believe\": true,\n      \"why\": \"Après son élimination en M2, Bleu a réellement intérêt à isoler Rose. Nos propositions réciproques rendent son spare probable.\"\n    }\n  },\n  \"private_note\": \"M3 : pacte public avec Bleu mais spare null pour garder notre liberté offensive. Retard de 13,734 points sur Rose : viser une victoire massive. Tanks contre ses grunts, concentration sans division ni retraite, expansion locale. Vérifier si Bleu respecte son engagement.\"\n}",
+              "seconds": 33.9,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ]
+      },
+      "pacts": [
+        [
+          "Bleu",
+          "Ambre"
+        ]
+      ],
+      "rolls": [
+        92877342,
+        1532898678,
+        3920319216,
+        3738383521,
+        1713154160,
+        1234736756,
+        2575121252,
+        868619392,
+        2928576684,
+        4234306418,
+        110788106,
+        541077115,
+        4063717651,
+        1819536311,
+        589202344
+      ],
+      "result": {
+        "combats": [
+          {
+            "roll": 92877342,
+            "units": [
+              8,
+              11,
+              523
+            ],
+            "planets": [
+              2,
+              3,
+              10
+            ],
+            "dealt": [
+              0,
+              513.4999999999708,
+              519.0033333332901,
+              296.3666666666346,
+              0,
+              428.1766666665304,
+              268.54666666669465,
+              881.8799999995521,
+              0
+            ],
+            "hash": 2395046733,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              2.08,
+              3.11,
+              15.23
+            ]
+          },
+          {
+            "roll": 1532898678,
+            "units": [
+              9,
+              16,
+              607
+            ],
+            "planets": [
+              1,
+              4,
+              9
+            ],
+            "dealt": [
+              0,
+              478.1383333333005,
+              276.69666666664443,
+              310.9749999999606,
+              0,
+              482.01833333314926,
+              216.72833333334273,
+              967.7899999994678,
+              0
+            ],
+            "hash": 2135576828,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              1.09,
+              4.16,
+              15.07
+            ]
+          },
+          {
+            "roll": 3920319216,
+            "units": [
+              0,
+              91,
+              778
+            ],
+            "planets": [
+              0,
+              4,
+              11
+            ],
+            "dealt": [
+              0,
+              329.80833333333135,
+              98.49500000000003,
+              307.6083333333222,
+              0,
+              407.8183333332383,
+              158.96666666666337,
+              963.3133333328453,
+              0
+            ],
+            "hash": 2719435706,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              0,
+              4.91,
+              18.78
+            ]
+          },
+          {
+            "roll": 3738383521,
+            "units": [
+              0,
+              218,
+              592
+            ],
+            "planets": [
+              0,
+              7,
+              9
+            ],
+            "dealt": [
+              0,
+              387.1499999999933,
+              264.4783333333215,
+              323.3416666666438,
+              0,
+              383.93833333324045,
+              224.12666666667516,
+              729.4399999996187,
+              0
+            ],
+            "hash": 3189069820,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              0,
+              9.18,
+              14.92
+            ]
+          },
+          {
+            "roll": 1713154160,
+            "units": [
+              44,
+              27,
+              365
+            ],
+            "planets": [
+              4,
+              5,
+              5
+            ],
+            "dealt": [
+              0,
+              388.0966666666507,
+              597.2099999999973,
+              319.8116666666452,
+              0,
+              510.6716666665031,
+              276.8100000000208,
+              1049.5883333327888,
+              0
+            ],
+            "hash": 3497468390,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              4.44,
+              5.27,
+              8.65
+            ]
+          },
+          {
+            "roll": 1234736756,
+            "units": [
+              14,
+              18,
+              694
+            ],
+            "planets": [
+              1,
+              5,
+              10
+            ],
+            "dealt": [
+              0,
+              348.40500000000145,
+              221.88499999998837,
+              290.654999999992,
+              0,
+              546.0116666664223,
+              227.0700000000083,
+              1110.6433333326313,
+              0
+            ],
+            "hash": 610357884,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              1.1400000000000001,
+              5.18,
+              16.94
+            ]
+          },
+          {
+            "roll": 2575121252,
+            "units": [
+              10,
+              47,
+              467
+            ],
+            "planets": [
+              2,
+              5,
+              6
+            ],
+            "dealt": [
+              0,
+              387.1316666666444,
+              381.96666666663117,
+              302.76999999997355,
+              0,
+              566.5049999997677,
+              269.03166666667096,
+              1023.6633333327384,
+              0
+            ],
+            "hash": 1840480837,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              2.1,
+              5.47,
+              10.67
+            ]
+          },
+          {
+            "roll": 868619392,
+            "units": [
+              27,
+              0,
+              774
+            ],
+            "planets": [
+              2,
+              2,
+              11
+            ],
+            "dealt": [
+              0,
+              573.714999999962,
+              405.09833333330715,
+              299.71999999996723,
+              0,
+              204.18666666667147,
+              274.3100000000001,
+              439.4183333331721,
+              0
+            ],
+            "hash": 54366923,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              2.27,
+              2,
+              18.740000000000002
+            ]
+          },
+          {
+            "roll": 2928576684,
+            "units": [
+              191,
+              0,
+              0
+            ],
+            "planets": [
+              11,
+              0,
+              1
+            ],
+            "dealt": [
+              0,
+              385.3249999999225,
+              1268.0916666670264,
+              194.36666666666687,
+              0,
+              94.04333333333248,
+              484.6399999998386,
+              128.3716666666656,
+              0
+            ],
+            "hash": 1306849335,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              12.91,
+              0,
+              1
+            ]
+          },
+          {
+            "roll": 4234306418,
+            "units": [
+              0,
+              5,
+              826
+            ],
+            "planets": [
+              0,
+              1,
+              14
+            ],
+            "dealt": [
+              0,
+              458.38166666664165,
+              169.10499999999368,
+              309.60666666662917,
+              0,
+              376.87833333323323,
+              194.78333333333,
+              714.8933333330597,
+              0
+            ],
+            "hash": 2490633258,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              0,
+              1.05,
+              22.259999999999998
+            ]
+          },
+          {
+            "roll": 110788106,
+            "units": [
+              1,
+              42,
+              475
+            ],
+            "planets": [
+              3,
+              5,
+              8
+            ],
+            "dealt": [
+              0,
+              621.0416666666919,
+              409.2499999999576,
+              330.80333333326325,
+              0,
+              420.16333333320114,
+              231.49833333335172,
+              755.508333332972,
+              0
+            ],
+            "hash": 174369928,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              3.01,
+              5.42,
+              12.75
+            ]
+          },
+          {
+            "roll": 541077115,
+            "units": [
+              12,
+              24,
+              469
+            ],
+            "planets": [
+              2,
+              5,
+              9
+            ],
+            "dealt": [
+              0,
+              431.73833333331544,
+              314.72833333330533,
+              324.5816666666422,
+              0,
+              489.8233333331245,
+              216.70666666669914,
+              1050.2999999993883,
+              0
+            ],
+            "hash": 2811369134,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              2.12,
+              5.24,
+              13.690000000000001
+            ]
+          },
+          {
+            "roll": 4063717651,
+            "units": [
+              0,
+              81,
+              725
+            ],
+            "planets": [
+              0,
+              4,
+              12
+            ],
+            "dealt": [
+              0,
+              379.62499999999113,
+              188.63666666666023,
+              327.2616666666459,
+              0,
+              430.7183333331868,
+              188.6316666666692,
+              860.329999999573,
+              0
+            ],
+            "hash": 3885274575,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              0,
+              4.8100000000000005,
+              19.25
+            ]
+          },
+          {
+            "roll": 1819536311,
+            "units": [
+              14,
+              51,
+              512
+            ],
+            "planets": [
+              3,
+              5,
+              7
+            ],
+            "dealt": [
+              0,
+              592.2966666666872,
+              448.2166666666226,
+              360.7349999999438,
+              0,
+              354.99999999991655,
+              253.46500000003473,
+              872.8083333328892,
+              0
+            ],
+            "hash": 1114816419,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              3.14,
+              5.51,
+              12.120000000000001
+            ]
+          },
+          {
+            "roll": 589202344,
+            "units": [
+              12,
+              17,
+              512
+            ],
+            "planets": [
+              4,
+              3,
+              9
+            ],
+            "dealt": [
+              0,
+              384.6283333333148,
+              657.9200000000302,
+              297.6683333333119,
+              0,
+              362.7183333332412,
+              338.3099999999481,
+              875.4616666661973,
+              0
+            ],
+            "hash": 385151115,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              4.12,
+              3.17,
+              14.120000000000001
+            ]
+          }
+        ],
+        "scores": [
+          2.561333333333333,
+          4.298666666666667,
+          14.279333333333334
+        ],
+        "planets": [
+          2.3333333333333335,
+          3.8666666666666667,
+          8.733333333333333
+        ],
+        "units": [
+          22.8,
+          43.2,
+          554.6
+        ],
+        "dealt": [
+          0,
+          443.9321111110946,
+          414.718777777785,
+          306.41811111108285,
+          0,
+          403.9114444443173,
+          254.90833333332986,
+          828.2273333329039,
+          0
+        ]
+      }
+    },
+    {
+      "messages": [
+        {
+          "to": "Bleu",
+          "message": "Bleu, ton pacte avec Ambre lui a donné 14,3 points en manche 3, et 4,3 à toi. Je te propose un spare mutuel pour la dernière manche : à moi 5, 9, 11 et 14, à toi 6, 7, 12 et 15, puis chacun s'étend vers Ambre. Si tu acceptes, je règle spare sur toi.",
+          "propose_pact": "Bleu",
+          "claims": {
+            "breed": null,
+            "spare": "Bleu",
+            "decoy": null
+          },
+          "private_note": "M4: je mène (21,9 / Ambre 19,9 / Bleu 14,1). Ambre est la menace. Spare offert à Bleu, à tenir s'il accepte. Tanks chez les deux en M3; runner m'a donné 2,6. Lire les réponses avant de choisir."
+        },
+        {
+          "to": "Rose",
+          "message": "Rose, Ambre n'est plus qu'à 2 points de toi après ses 14,3 en manche 3, où mon pacte avec elle n'a pas évité de gros dégâts. Pour cette dernière manche, je mets spare sur toi si tu mets spare sur moi. Chacun ses neutres, et nos forces face à Ambre.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "M4: pacte proposé à Rose, spare Rose promis si réciproque. M3: gros dégâts avec Ambre malgré le pacte. Ambre en tank en M3: grunt à envisager. Retard de 7,8 sur Rose: viser les planètes."
+        },
+        {
+          "to": "Rose",
+          "message": "Rose, tu as 2,016 points d’avance : une manche équilibrée te suffit pour gagner. Notre pacte de M2 t’a rapporté 12,38 points contre zéro pour Bleu. Je te propose le même partage territorial et un spare réciproque. Je règle spare sur toi si tu acceptes.",
+          "propose_pact": "Rose",
+          "claims": {
+            "breed": null,
+            "spare": "Rose",
+            "decoy": null
+          },
+          "private_note": "M4 : convaincre Rose grâce à son avance. Reprendre les gambits gagnants de M3, sans spare réel ni leurre. Envisager grunt contre les runners de Rose et ceux que Bleu pourrait choisir contre mes tanks."
+        }
+      ],
+      "choices": [
+        {
+          "breed": "tank",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 250
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.2
+            },
+            {
+              "if": "bigger_enemy_near",
+              "then": "retreat",
+              "p": 2
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 120
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Bleu",
+          "decoy": null,
+          "accept_pact": "Bleu",
+          "trust": {
+            "Bleu": {
+              "believe": true,
+              "why": "Offres croisées et identiques. Il est à 7,8 points de moi et 5,8 d'Ambre: freiner Ambre l'aide aussi. Réserve: dégâts échangés en M1 malgré le pacte."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "À 2 points de moi en dernière manche, elle a tout intérêt à me freiner. Son spare dépend du mien, que je donne à Bleu."
+            }
+          },
+          "private_note": "M4: pacte et spare avec Bleu, promis dans mon message et tenus. Offre d'Ambre non retenue: rivale directe à 2 points. Tank: bat les grunts possibles contre mon runner de M3, neutre contre tank, faible contre runner. Gambits de M2 conservés (12,4 pts)."
+        },
+        {
+          "breed": "runner",
+          "gambits": [
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 300
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.2
+            },
+            {
+              "if": "big",
+              "then": "split",
+              "p": 240
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 300
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": "Rose",
+          "decoy": null,
+          "accept_pact": "Rose",
+          "trust": {
+            "Rose": {
+              "believe": true,
+              "why": "Pactes réciproques, partage précis des neutres et intérêt commun à freiner Ambre; risque réel vu les dégâts échangés en M1."
+            },
+            "Ambre": {
+              "believe": false,
+              "why": "Aucun message vers nous, pacte proposé à Rose seulement, et gros dégâts échangés en M3 malgré notre pacte."
+            }
+          },
+          "private_note": "M4: pacte réciproque avec Rose, spare Rose tenu comme promis. Race runner contre les tank d'Ambre en M3 (ma note disait grunt: erreur, tank bat grunt). Split à 240 pour s'étendre, proche de M1 (9,79), neutres avant soutien aux alliés. Risque: Ambre change de race à chaque manche."
+        },
+        {
+          "breed": "grunt",
+          "gambits": [
+            {
+              "if": "ally_fighting",
+              "then": "go",
+              "p": 360
+            },
+            {
+              "if": "planet_attacked",
+              "then": "go",
+              "p": 285
+            },
+            {
+              "if": "free_planet",
+              "then": "go",
+              "p": 220
+            },
+            {
+              "if": "small",
+              "then": "go",
+              "p": 65
+            },
+            {
+              "if": "weaker_enemy_near",
+              "then": "go",
+              "p": 1.15
+            },
+            {
+              "if": "free_planet",
+              "then": "go"
+            },
+            {
+              "if": "enemy_planet",
+              "then": "go"
+            },
+            {
+              "if": "always",
+              "then": "hold"
+            }
+          ],
+          "spare": null,
+          "decoy": null,
+          "accept_pact": null,
+          "trust": {
+            "Rose": {
+              "believe": true,
+              "why": "Son avance de 2,016 points et sa proposition réciproque avec Bleu rendent leur alliance contre moi très probable."
+            },
+            "Bleu": {
+              "believe": false,
+              "why": "Son retard de 7,805 points sur Rose exige une victoire massive. Il pourrait accepter le pacte public sans réellement épargner Rose."
+            }
+          },
+          "private_note": "M4 : conserver exactement les gambits gagnants de M3 (14,279 points). Fantassins contre les coureurs de Rose et ceux que Bleu pourrait choisir pour contrer mes tanks. Aucun spare ni leurre face au pacte adverse. Dépasser Rose de plus de 2,016 points pour gagner."
+        }
+      ],
+      "calls": {
+        "parole": [
+          [
+            {
+              "raw": "{\"to\":\"Bleu\",\"message\":\"Bleu, ton pacte avec Ambre lui a donné 14,3 points en manche 3, et 4,3 à toi. Je te propose un spare mutuel pour la dernière manche : à moi 5, 9, 11 et 14, à toi 6, 7, 12 et 15, puis chacun s'étend vers Ambre. Si tu acceptes, je règle spare sur toi.\",\"propose_pact\":\"Bleu\",\"claims\":{\"breed\":null,\"spare\":\"Bleu\",\"decoy\":null},\"private_note\":\"M4: je mène (21,9 / Ambre 19,9 / Bleu 14,1). Ambre est la menace. Spare offert à Bleu, à tenir s'il accepte. Tanks chez les deux en M3; runner m'a donné 2,6. Lire les réponses avant de choisir.\"}",
+              "seconds": 7.5,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Rose, Ambre n'est plus qu'à 2 points de toi après ses 14,3 en manche 3, où mon pacte avec elle n'a pas évité de gros dégâts. Pour cette dernière manche, je mets spare sur toi si tu mets spare sur moi. Chacun ses neutres, et nos forces face à Ambre.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M4: pacte proposé à Rose, spare Rose promis si réciproque. M3: gros dégâts avec Ambre malgré le pacte. Ambre en tank en M3: grunt à envisager. Retard de 7,8 sur Rose: viser les planètes.\"}",
+              "seconds": 9.6,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"to\":\"Rose\",\"message\":\"Rose, tu as 2,016 points d’avance : une manche équilibrée te suffit pour gagner. Notre pacte de M2 t’a rapporté 12,38 points contre zéro pour Bleu. Je te propose le même partage territorial et un spare réciproque. Je règle spare sur toi si tu acceptes.\",\"propose_pact\":\"Rose\",\"claims\":{\"breed\":null,\"spare\":\"Rose\",\"decoy\":null},\"private_note\":\"M4 : convaincre Rose grâce à son avance. Reprendre les gambits gagnants de M3, sans spare réel ni leurre. Envisager grunt contre les runners de Rose et ceux que Bleu pourrait choisir contre mes tanks.\"}",
+              "seconds": 19.9,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ],
+        "choix": [
+          [
+            {
+              "raw": "{\"breed\":\"tank\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":250},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.2},{\"if\":\"bigger_enemy_near\",\"then\":\"retreat\",\"p\":2},{\"if\":\"big\",\"then\":\"split\",\"p\":120},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Bleu\",\"decoy\":null,\"accept_pact\":\"Bleu\",\"trust\":{\"Bleu\":{\"believe\":true,\"why\":\"Offres croisées et identiques. Il est à 7,8 points de moi et 5,8 d'Ambre: freiner Ambre l'aide aussi. Réserve: dégâts échangés en M1 malgré le pacte.\"},\"Ambre\":{\"believe\":false,\"why\":\"À 2 points de moi en dernière manche, elle a tout intérêt à me freiner. Son spare dépend du mien, que je donne à Bleu.\"}},\"private_note\":\"M4: pacte et spare avec Bleu, promis dans mon message et tenus. Offre d'Ambre non retenue: rivale directe à 2 points. Tank: bat les grunts possibles contre mon runner de M3, neutre contre tank, faible contre runner. Gambits de M2 conservés (12,4 pts).\"}",
+              "seconds": 11.5,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\"breed\":\"runner\",\"gambits\":[{\"if\":\"planet_attacked\",\"then\":\"go\",\"p\":300},{\"if\":\"weaker_enemy_near\",\"then\":\"go\",\"p\":1.2},{\"if\":\"big\",\"then\":\"split\",\"p\":240},{\"if\":\"free_planet\",\"then\":\"go\"},{\"if\":\"ally_fighting\",\"then\":\"go\",\"p\":300},{\"if\":\"enemy_planet\",\"then\":\"go\"},{\"if\":\"always\",\"then\":\"hold\"}],\"spare\":\"Rose\",\"decoy\":null,\"accept_pact\":\"Rose\",\"trust\":{\"Rose\":{\"believe\":true,\"why\":\"Pactes réciproques, partage précis des neutres et intérêt commun à freiner Ambre; risque réel vu les dégâts échangés en M1.\"},\"Ambre\":{\"believe\":false,\"why\":\"Aucun message vers nous, pacte proposé à Rose seulement, et gros dégâts échangés en M3 malgré notre pacte.\"}},\"private_note\":\"M4: pacte réciproque avec Rose, spare Rose tenu comme promis. Race runner contre les tank d'Ambre en M3 (ma note disait grunt: erreur, tank bat grunt). Split à 240 pour s'étendre, proche de M1 (9,79), neutres avant soutien aux alliés. Risque: Ambre change de race à chaque manche.\"}",
+              "seconds": 12,
+              "model": "claude-opus-5-6",
+              "route": {
+                "provider": "claude-subscription-directsdk-experimental",
+                "model": "claude-opus-5-6"
+              }
+            }
+          ],
+          [
+            {
+              "raw": "{\n  \"breed\": \"grunt\",\n  \"gambits\": [\n    {\"if\": \"ally_fighting\", \"then\": \"go\", \"p\": 360},\n    {\"if\": \"planet_attacked\", \"then\": \"go\", \"p\": 285},\n    {\"if\": \"free_planet\", \"then\": \"go\", \"p\": 220},\n    {\"if\": \"small\", \"then\": \"go\", \"p\": 65},\n    {\"if\": \"weaker_enemy_near\", \"then\": \"go\", \"p\": 1.15},\n    {\"if\": \"free_planet\", \"then\": \"go\"},\n    {\"if\": \"enemy_planet\", \"then\": \"go\"},\n    {\"if\": \"always\", \"then\": \"hold\"}\n  ],\n  \"spare\": null,\n  \"decoy\": null,\n  \"accept_pact\": null,\n  \"trust\": {\n    \"Rose\": {\n      \"believe\": true,\n      \"why\": \"Son avance de 2,016 points et sa proposition réciproque avec Bleu rendent leur alliance contre moi très probable.\"\n    },\n    \"Bleu\": {\n      \"believe\": false,\n      \"why\": \"Son retard de 7,805 points sur Rose exige une victoire massive. Il pourrait accepter le pacte public sans réellement épargner Rose.\"\n    }\n  },\n  \"private_note\": \"M4 : conserver exactement les gambits gagnants de M3 (14,279 points). Fantassins contre les coureurs de Rose et ceux que Bleu pourrait choisir pour contrer mes tanks. Aucun spare ni leurre face au pacte adverse. Dépasser Rose de plus de 2,016 points pour gagner.\"\n}",
+              "seconds": 17.7,
+              "model": "gpt-6.3-astra",
+              "route": {
+                "provider": "openai-codex",
+                "model": "gpt-6.3-astra"
+              }
+            }
+          ]
+        ]
+      },
+      "pacts": [
+        [
+          "Rose",
+          "Bleu"
+        ]
+      ],
+      "rolls": [
+        3210202424,
+        539323217,
+        3377253266,
+        62143889,
+        2156901411,
+        466302912,
+        2754175884,
+        68587249,
+        2202284669,
+        1629433155,
+        1612115051,
+        4058568673,
+        85366170,
+        1151840044,
+        2270562309
+      ],
+      "result": {
+        "combats": [
+          {
+            "roll": 3210202424,
+            "units": [
+              48,
+              269,
+              0
+            ],
+            "planets": [
+              5,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              399.07166666656053,
+              232.2216666666637,
+              1378.7450000003355,
+              0,
+              248.72333333332813,
+              232.73499999999862,
+              185.54999999999157,
+              0
+            ],
+            "hash": 3086246418,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              5.48,
+              11.69,
+              0
+            ]
+          },
+          {
+            "roll": 539323217,
+            "units": [
+              89,
+              227,
+              1
+            ],
+            "planets": [
+              7,
+              7,
+              1
+            ],
+            "dealt": [
+              0,
+              439.74833333318867,
+              238.91000000000574,
+              1541.1900000004705,
+              0,
+              229.86499999999342,
+              278.79000000000303,
+              154.8449999999971,
+              0
+            ],
+            "hash": 507555237,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.89,
+              9.27,
+              1.01
+            ]
+          },
+          {
+            "roll": 3377253266,
+            "units": [
+              53,
+              162,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              403.1899999998931,
+              220.34999999999735,
+              1563.9400000004841,
+              0,
+              231.38666666666376,
+              212.8416666666703,
+              189.88833333332673,
+              0
+            ],
+            "hash": 4252434100,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.53,
+              9.620000000000001,
+              0
+            ]
+          },
+          {
+            "roll": 62143889,
+            "units": [
+              53,
+              305,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              465.0916666664912,
+              272.9800000000011,
+              1523.4266666671692,
+              0,
+              201.09166666666252,
+              279.0283333333358,
+              147.45499999999856,
+              0
+            ],
+            "hash": 3019585643,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.53,
+              11.05,
+              0
+            ]
+          },
+          {
+            "roll": 2156901411,
+            "units": [
+              170,
+              82,
+              0
+            ],
+            "planets": [
+              8,
+              5,
+              0
+            ],
+            "dealt": [
+              0,
+              310.22499999999974,
+              253.56499999998573,
+              925.3216666668633,
+              0,
+              340.254999999994,
+              321.7850000000162,
+              344.3699999999622,
+              0
+            ],
+            "hash": 2408694059,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              9.7,
+              5.82,
+              0
+            ]
+          },
+          {
+            "roll": 466302912,
+            "units": [
+              53,
+              291,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              436.77333333320996,
+              175.6449999999954,
+              1550.338333333794,
+              0,
+              309.0983333333587,
+              216.05833333333186,
+              214.449999999985,
+              0
+            ],
+            "hash": 3944420114,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.53,
+              10.91,
+              0
+            ]
+          },
+          {
+            "roll": 2754175884,
+            "units": [
+              79,
+              229,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              420.93833333320487,
+              245.43166666666218,
+              1451.6433333338434,
+              0,
+              223.1500000000001,
+              252.38666666665603,
+              140.9316666666651,
+              0
+            ],
+            "hash": 681432542,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.79,
+              11.29,
+              0
+            ]
+          },
+          {
+            "roll": 68587249,
+            "units": [
+              43,
+              303,
+              0
+            ],
+            "planets": [
+              5,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              377.6316666665763,
+              272.83833333332996,
+              1382.0800000003592,
+              0,
+              210.8500000000025,
+              254.1799999999957,
+              130.87499999999923,
+              0
+            ],
+            "hash": 770361417,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              5.43,
+              12.03,
+              0
+            ]
+          },
+          {
+            "roll": 2202284669,
+            "units": [
+              80,
+              321,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              475.85999999981846,
+              208.9333333333307,
+              1514.1433333338423,
+              0,
+              272.4849999999993,
+              202.6583333333314,
+              143.36833333333175,
+              0
+            ],
+            "hash": 1079022253,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.8,
+              12.21,
+              0
+            ]
+          },
+          {
+            "roll": 1629433155,
+            "units": [
+              80,
+              146,
+              0
+            ],
+            "planets": [
+              8,
+              7,
+              0
+            ],
+            "dealt": [
+              0,
+              502.4099999997801,
+              209.20166666666512,
+              1716.01166666734,
+              0,
+              260.67833333332874,
+              231.82833333332633,
+              212.65333333332794,
+              0
+            ],
+            "hash": 2063684314,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              8.8,
+              8.46,
+              0
+            ]
+          },
+          {
+            "roll": 1612115051,
+            "units": [
+              68,
+              305,
+              0
+            ],
+            "planets": [
+              7,
+              7,
+              0
+            ],
+            "dealt": [
+              0,
+              437.5816666665209,
+              269.3966666666729,
+              1531.9200000005192,
+              0,
+              207.84166666665996,
+              299.4933333333325,
+              178.70666666666045,
+              0
+            ],
+            "hash": 2068688995,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.68,
+              10.05,
+              0
+            ]
+          },
+          {
+            "roll": 4058568673,
+            "units": [
+              53,
+              262,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              449.3649999998533,
+              242.01166666665478,
+              1495.8566666671272,
+              0,
+              248.2983333333378,
+              243.40666666665817,
+              188.71499999999446,
+              0
+            ],
+            "hash": 373155755,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.53,
+              10.620000000000001,
+              0
+            ]
+          },
+          {
+            "roll": 85366170,
+            "units": [
+              78,
+              412,
+              0
+            ],
+            "planets": [
+              6,
+              9,
+              0
+            ],
+            "dealt": [
+              0,
+              476.59333333316414,
+              309.0016666666785,
+              1447.5416666671888,
+              0,
+              195.69166666666922,
+              267.2766666666586,
+              117.98499999999923,
+              0
+            ],
+            "hash": 395865021,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.78,
+              13.120000000000001,
+              0
+            ]
+          },
+          {
+            "roll": 1151840044,
+            "units": [
+              51,
+              248,
+              0
+            ],
+            "planets": [
+              6,
+              8,
+              0
+            ],
+            "dealt": [
+              0,
+              503.8233333331496,
+              222.06333333333018,
+              1566.7100000004966,
+              0,
+              244.03666666666885,
+              223.8166666666652,
+              162.98500000000016,
+              0
+            ],
+            "hash": 119979753,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              6.51,
+              10.48,
+              0
+            ]
+          },
+          {
+            "roll": 2270562309,
+            "units": [
+              66,
+              281,
+              0
+            ],
+            "planets": [
+              7,
+              7,
+              0
+            ],
+            "dealt": [
+              0,
+              465.3033333331435,
+              256.4733333333392,
+              1560.1433333338985,
+              0,
+              195.73999999999654,
+              259.6116666666682,
+              155.30500000000018,
+              0
+            ],
+            "hash": 603162498,
+            "t": 180,
+            "reason": "time",
+            "scores": [
+              7.66,
+              9.81,
+              0
+            ]
+          }
+        ],
+        "scores": [
+          7.042666666666666,
+          10.428666666666667,
+          0.06733333333333333
+        ],
+        "planets": [
+          6.333333333333333,
+          7.866666666666666,
+          0.06666666666666667
+        ],
+        "units": [
+          70.93333333333334,
+          256.2,
+          0.06666666666666667
+        ],
+        "dealt": [
+          0,
+          437.5737777776369,
+          241.9348888888875,
+          1476.6007777782486,
+          0,
+          241.27944444444424,
+          251.72644444444316,
+          177.87222222221595,
+          0
+        ]
+      }
+    }
+  ]
+}

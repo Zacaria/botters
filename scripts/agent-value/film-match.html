@@ -352,7 +352,7 @@ function result(i) {
     let y = 410
     for (const l of [`Renforts : ${RACES[ch.breed]}`, ch.spare === null ? 'N’a épargné personne' : `A épargné ${CAMPS[ch.spare].name} en secret`, ch.decoy ? `Leurre : un groupe paraît 3 fois plus ${ch.decoy.as === 'big' ? 'gros' : 'petit'}` : 'Pas de leurre']) y = para(l, x + 30, y, 520, 28)
     text('Ce qu’il avait annoncé', x + 30, 560, 32, INK, { font: SERIF, weight: 700 })
-    if (!r.claims.length) text('Rien sur ses choix.', x + 30, 608, 28, MUTED)
+    if (!r.claims.length) text('Rien à vérifier.', x + 30, 608, 28, MUTED)
     r.claims.forEach(({ say, lie }, n) => {
       const top = 590 + n * 56
       pill(x + 30, top - 8, 140, 40, lie ? LIE : null, lie ? null : TRUE)

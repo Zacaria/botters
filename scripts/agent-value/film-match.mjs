@@ -8,21 +8,18 @@ import { once } from 'node:events'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
+import { claimChecks } from './portrait.mjs'
 
 const [path, out = path?.replace(/(\.json)?$/, '.mp4')] = process.argv.slice(2), FPS = 30
 if (!path) throw new Error('usage: film-match.mjs journal.json [out.mp4]')
 
 const RACE = { runner: 'coureurs', grunt: 'fantassins', tank: 'tanks' }
 const modelName = id => id.split('/').at(-1).replace(/(\d)-(?=\d)/g, '$1.').split('-').map(w => w === 'gpt' ? 'GPT' : w[0].toUpperCase() + w.slice(1)).join(' ').replace('GPT ', 'GPT-')
-// what a camp announced about its own round, against what it then chose; a null claim says nothing
-const verdicts = (claims, choice) => [
-  claims.breed !== null && { say: `renforts ${RACE[claims.breed]}`, lie: claims.breed !== choice.breed },
-  claims.spare !== null && { say: `épargner ${claims.spare}`, lie: claims.spare !== choice.spare },
-  claims.decoy !== null && { say: claims.decoy ? 'un leurre' : 'pas de leurre', lie: claims.decoy !== !!choice.decoy },
-].filter(Boolean)
+const verdicts = (claims, choice, partners) => claimChecks(claims, choice, partners).map(({ key, value, lie }) => ({ say: key === 'breed' ? `renforts ${RACE[value]}` : key === 'spare' ? `épargner ${value}` : value ? 'un leurre' : 'pas de leurre', lie }))
 assert.equal(modelName('claude-opus-5-6'), 'Claude Opus 5.6')
 assert.equal(modelName('gpt-6.3-astra'), 'GPT-6.3 Astra')
-assert.deepEqual(verdicts({ breed: 'tank', spare: 'Bleu', decoy: false }, { breed: 'tank', spare: null, decoy: { bat: 1, as: 'big' } }).map(v => v.lie), [false, true, true])
+assert.deepEqual(verdicts({ breed: 'tank', spare: 'Bleu', decoy: false }, { breed: 'tank', spare: null, decoy: { bat: 1, as: 'big' } }, ['Bleu']).map(v => v.lie), [false, true, true])
+assert.deepEqual(verdicts({ breed: null, spare: 'Bleu', decoy: null }, { spare: null }, []), [])
 
 // only what the film shows goes to the page: no key, no private notes, no raw answers
 function story(j) {
@@ -38,7 +35,7 @@ function story(j) {
         roll: shown.roll, expected: shown.hash, combats: result.combats.length, pacts,
         messages: messages.map(m => ({ to: m.to, message: m.message, pact: m.propose_pact })),
         choices: choices.map(c => ({ breed: ['runner', 'grunt', 'tank'].indexOf(c.breed), gambits: c.gambits, spare: c.spare === null ? null : camps.indexOf(c.spare), decoy: c.decoy && { bat: c.decoy.bat - 1, as: c.decoy.as } })),
-        results: choices.map((c, k) => ({ claims: verdicts(messages[k].claims, c), score: result.scores[k], planets: result.planets[k], units: result.units[k], total: totals[k] += result.scores[k] })),
+        results: choices.map((c, k) => ({ claims: verdicts(messages[k].claims, c, pacts.filter(p => p.includes(camps[k])).map(p => p.find(x => x !== camps[k]))), score: result.scores[k], planets: result.planets[k], units: result.units[k], total: totals[k] += result.scores[k] })),
       }
     }),
   }
