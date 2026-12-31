@@ -55,7 +55,7 @@ export class MatchRoom extends DurableObject {
         if (this.sockets.has(server) && Date.now() >= entry.until) console.log('DIAG lease-expired age', Date.now() - entry.checked, 'refreshing', !!entry.refreshing, 'lag', lag)
         if (!this.sockets.has(server)) return drop()
         if (Date.now() >= entry.until) { server.close(4401, 'Access ended'); return drop() }
-        if (entry.refreshing || Date.now() - entry.checked < 500) return
+        if (entry.refreshing || Date.now() - entry.checked < 200) return
         entry.refreshing = true
         const started = Date.now()
         void bounded(authorize(this.env, entry.key, entry.cookieHash)).then(a => {
