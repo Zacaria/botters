@@ -33,7 +33,13 @@ jobs:
         run: npm run check
       - name: Build Worker, WASM and public assets
         run: npm run build:worker
+      # The local D1 emulator writes SQLite under TMPDIR. On the runner's disk its writes can freeze the
+      # game loop for most of a second, which production's remote D1 does not do, so keep it in memory.
       - name: Run Node and offline browser tests
         run: npm test
+        env:
+          TMPDIR: /dev/shm
       - name: Run local Cloudflare browser tests
         run: npm run test:browser
+        env:
+          TMPDIR: /dev/shm
