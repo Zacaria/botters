@@ -3,7 +3,11 @@
 Usage: python scripts/edit-announcement-trailer.py CAPTURE_JSON MUSIC_MP3
 All gameplay comes from the captured native viewport, never generated frames.
 """
-import hashlib, json, pathlib, subprocess, sys
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
 
 capture_path, music = map(pathlib.Path, sys.argv[1:3])
 capture = json.loads(capture_path.read_text())
@@ -81,7 +85,7 @@ joined=out/'picture.mp4'
 run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',concat,'-c','copy',joined])
 
 def stamp(t):
-    return f'{int(t)//3600}:{int(t)%3600//60:02}:{int(t)%60:02}.{int(round(t%1*100)):02}'
+    return f'{int(t)//3600}:{int(t)%3600//60:02}:{int(t)%60:02}.{round(t%1*100):02}'
 
 def escape(s): return s.replace('\n',r'\N')
 ass='''[Script Info]

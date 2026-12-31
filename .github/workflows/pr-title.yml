@@ -1,0 +1,20 @@
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          pattern='^(feat|fix|build|chore|ci|docs|style|refactor|perf|test|revert)(\([^()[:space:]]+\))?!?: [^[:space:]].*$'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            printf '%s\n' 'PR title must follow Conventional Commits, e.g. feat: add model search.' >&2
+            exit 1
+          fi

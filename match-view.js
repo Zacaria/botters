@@ -66,7 +66,7 @@ function view({ W, H }) {
       g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(label, b.x, b.y)
     }
     for (const b of lerp(v.enemies, prev?.view?.enemies, a)) blob(b, camps[1], String(b.n))
-    lerp(v.battalions, prev?.view?.battalions, a).forEach((b, i) => blob(b, camps[0], String(i + 1)))
+    lerp(v.battalions, prev?.view?.battalions, a).forEach((b, i) => { blob(b, camps[0], String(i + 1)) })
   }
   async function poll() {
     if (polling) return

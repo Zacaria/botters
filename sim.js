@@ -42,7 +42,7 @@ export const DOCTRINES = { // 16 maps × both sides (docs/agent-value/RESULTS.md
   cautious: [rule('bigger_enemy_near', 'retreat'), rule('planet_attacked', 'go'), rule('ally_fighting', 'flank'), rule('weaker_enemy_near', 'go'), rule('small', 'go'), rule('big', 'split'), rule('free_planet', 'go'), rule('enemy_planet', 'go')],
 }
 
-const rnd = s => (s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0) / 4294967296
+const rnd = s => { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296 }
 const d2 = (ax, ay, bx, by) => (ax - bx) ** 2 + (ay - by) ** 2
 
 export function createMatch(seed = 1, options = {}) {

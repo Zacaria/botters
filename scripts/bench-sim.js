@@ -2,7 +2,7 @@
 import { createMatch, step, count, owned, hash, applyInput, DOCTRINES } from '../sim.js'
 const seeds = +process.argv[2] || 6
 const play = (seed, doctrines) => {
-  const s = createMatch(seed); doctrines.forEach((name, side) => applyInput(s, side, { gambits: DOCTRINES[name] })); const t0 = performance.now(); let worst = 0
+  const s = createMatch(seed); doctrines.forEach((name, side) => { applyInput(s, side, { gambits: DOCTRINES[name] }) }); const t0 = performance.now(); let worst = 0
   while (!s.ended) { const t = performance.now(); step(s); worst = Math.max(worst, performance.now() - t) }
   return { s, ms: (performance.now() - t0) / s.tick, worst }
 }

@@ -16,4 +16,4 @@ try {
   }
 } finally { await rm(temp, { recursive: true }) }
 for (const file of ['package.json', 'wrangler.jsonc', 'vercel.json']) JSON.parse(await readFile(file, 'utf8'))
-console.log(`Syntax checked ${files.length} JS files, inline browser scripts and JSON configuration. No separate lint/type/format tool is configured.`)
+console.log(`Syntax checked ${files.length} JS files, inline browser scripts and JSON configuration.`)

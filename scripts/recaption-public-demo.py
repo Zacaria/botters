@@ -10,6 +10,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+
 from PIL import Image, ImageChops, ImageFont
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -80,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='botters-recaption-') as tmp:
         width=max(font.getlength(line) for line in en.split('\n')) + (2*len(en) if style=='Label' else 0)
         scale=min(1,(x2-x1-16)/width, (y2-y1-8)/(size*1.25*len(en.split('\n'))))
         # Use centred plain text: original boxed styling is supplied by mask.
-        tags = r'{\an5\pos(%d,%d)\bord0\shad0\fs%.1f}' % ((x1+x2)//2,(y1+y2)//2,size*scale)
+        tags = rf'{{\an5\pos({(x1+x2)//2},{(y1+y2)//2})\bord0\shad0\fs{size*scale:.1f}}}'
         new_ass += event(start,end,style,tags+en)
     ass = root / 'scripts/public-demo-en.ass'
     ass.write_text(new_ass)

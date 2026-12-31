@@ -8,7 +8,7 @@ import { CONDITIONS, ACTIONS, describe } from '../../sim.js'
 const [gens, out, start, opp, threads = 6] = process.argv.slice(2)
 let champ = structuredClone(SETS[start]).map(({ on, ...r }) => r)
 let rng = 777
-const rand = () => (rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0) / 4294967296
+const rand = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296 }
 const pick = a => a[Math.floor(rand() * a.length)]
 const COND = Object.keys(CONDITIONS), ACT = Object.keys(ACTIONS)
 const P = { bigger_enemy_near: [1, 1.3, 2, 3], planet_attacked: [150, 250, 350, 500, 800], ally_fighting: [200, 300, 450, 700, 1200], weaker_enemy_near: [0.5, 0.8, 1, 1.5, 3, 10], small: [40, 80, 120, 200, 400], big: [200, 400, 600, 900, 1500], free_planet: [200, 400, 700, 2000], enemy_planet: [200, 400, 700, 2000], always: [undefined] }

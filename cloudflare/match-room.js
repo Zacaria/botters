@@ -16,7 +16,7 @@ export class MatchRoom extends DurableObject {
   async drain() {
     if (this.draining) return
     this.draining = true
-    for (let job; (job = this.first.shift() || this.rest.shift());) { try { job.resolve(await job.fn()) } catch (e) { job.reject(e) } }
+    for (let job = this.first.shift() || this.rest.shift(); job; job = this.first.shift() || this.rest.shift()) { try { job.resolve(await job.fn()) } catch (e) { job.reject(e) } }
     this.draining = false
   }
   // At most eight requests per player wait here: one player's burst never holds up the other.

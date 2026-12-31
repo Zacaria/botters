@@ -10,6 +10,7 @@ const fail = (status, message) => { throw Object.assign(new Error(message), { st
 // Control characters and direction overrides are dropped: a name or message must read as it was typed.
 // Text with nothing to read (only joiners, marks or blank fillers) counts as empty.
 const readable = t => /[^\p{Cf}\p{Z}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u.test(t) ? t : ''
+// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping control characters from player text is the point
 const text = (s, max, fallback = '') => typeof s === 'string' ? readable(s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max)) || fallback : fallback
 const connected = (s, now) => !!s.agentSeen && now - s.agentSeen < 90000
 const active = m => !!m && !m.cancelled && !m.s.ended
@@ -497,7 +498,8 @@ export class OnlineGame {
         p.chatSent = (p.chatSent || []).filter(t => now - t < 5000)
         if (p.chatSent.length >= 3) fail(429, 'max 3 messages per 5 seconds')
         p.chatSent.push(now)
-        m.chat = [...(m.chat || []), { n: (m.chatCount = (m.chatCount || 0) + 1), t: Math.floor(m.s.tick / TPS), side: s.side, text: message }].slice(-30)
+        m.chatCount = (m.chatCount || 0) + 1
+        m.chat = [...(m.chat || []), { n: m.chatCount, t: Math.floor(m.s.tick / TPS), side: s.side, text: message }].slice(-30)
         return { ok: true }
       }
       if (method === 'POST' && ['/say', '/call', '/dismiss'].includes(path)) {
