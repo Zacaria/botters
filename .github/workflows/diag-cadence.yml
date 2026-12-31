@@ -1,0 +1,32 @@
+name: diag cadence
+on:
+  push:
+    branches: [diag/t_3b5d619e]
+permissions:
+  contents: read
+jobs:
+  loop:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:worker
+      - name: Loop the two real-time tests
+        run: |
+          fails=0
+          for i in 1 2 3 4 5 6 7 8; do
+            node --test --test-concurrency=1 test/cloudflare-cadence.test.js test/online-fog.test.js > run.log 2>&1 || { fails=$((fails+1)); echo "=== iteration $i FAILED"; grep -E 'DIAG|Error|Observed|frames|lockstep' run.log | head -80; }
+            echo "iteration $i: $(grep -c DIAG run.log) DIAG lines"
+            grep DIAG run.log | head -15 || true
+          done
+          echo "failures: $fails/8"

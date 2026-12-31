@@ -31,6 +31,7 @@ test('workerd cadence: real 20 Hz match, two live readers, bounded local resourc
       decodeFrame(new Uint8Array(e.data),mirrors[i])
       if(collecting) { if(i===0) frames.push({at:performance.now(),bytes:e.data.byteLength,tick:mirrors[i].tick}); else second.push(mirrors[i].tick) }
     })
+    r.webSocket.addEventListener('close',e=>console.log('DIAG close reader',i,e.code,e.reason,collecting?'during-sample':''))
     r.webSocket.accept();sockets.push(r.webSocket)
   }
   t.after(()=>sockets.forEach(s=>s.close()))
