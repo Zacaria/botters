@@ -100,8 +100,8 @@ export class MatchRoom extends DurableObject {
     if (!this.sockets.size) return
     try {
       const live = [...new Set([...this.sockets.values()].map(entry => entry.side))]
-      const store = new D1Store(this.env.DB), spent = this.spent ||= { n: 0, total: 0, get: 0, commit: 0, gets: 0, since: Date.now() }
-      for (const k of ['get', 'commit']) { const f = store[k].bind(store); store[k] = async (...a) => { const s = Date.now(); try { return await f(...a) } finally { spent[k] += Date.now() - s; if (k === 'get') spent.gets++ } } }
+      const store = this.env.DB ? new D1Store(this.env.DB) : undefined, spent = this.spent ||= { n: 0, total: 0, get: 0, commit: 0, gets: 0, since: Date.now() }
+      for (const k of store ? ['get', 'commit'] : []) { const f = store[k].bind(store); store[k] = async (...a) => { const s = Date.now(); try { return await f(...a) } finally { spent[k] += Date.now() - s; if (k === 'get') spent.gets++ } } }
       const t0 = Date.now()
       const data = await runGame(this.env, 'INTERNAL', '/tick', new URLSearchParams(), { id: this.matchId, live }, null, store, this.stateCache)
       spent.total += Date.now() - t0

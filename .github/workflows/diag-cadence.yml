@@ -26,4 +26,9 @@ jobs:
       - run: npm run build:worker
       - run: nproc && lscpu | grep 'Model name'
       - run: npm test
+        env:
+          TMPDIR: /dev/shm
       - run: npm run test:browser
+        if: ${{ !cancelled() }}
+        env:
+          TMPDIR: /dev/shm
