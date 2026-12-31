@@ -5,6 +5,7 @@ export { expect }
 const runners = new Map()
 let accountNumber=0
 export const test=base.extend({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured first argument, even for a fixture with no dependency
   baseURL:async({},use)=>{
     if(process.env.BOTTERS_SERVER) return use(process.env.BOTTERS_SERVER)
     const reservation=net.createServer()
@@ -18,7 +19,8 @@ export const test=base.extend({
     let clockWork=Promise.resolve(),clockError
     const clock=setInterval(()=>{clockWork=clockWork.then(()=>runner.db.prepare("UPDATE game_records SET value=json_set(value,'$.startsAt',max(?,json_extract(value,'$.startsAt')-9000)) WHERE key LIKE 'match:%' AND json_extract(value,'$.report') IS NULL AND json_extract(value,'$.waitingForAgent')=0 AND json_extract(value,'$.startsAt')>?").bind(Date.now(),Date.now()).run()).catch(e=>{clockError=e})},1000)
     try { await use(origin) }
-    finally {clearInterval(clock);await clockWork;runners.delete(origin);await runner.mf.dispose();if(clockError)throw clockError}
+    finally {clearInterval(clock);await clockWork;runners.delete(origin);await runner.mf.dispose()}
+    if(clockError)throw clockError
   },
 })
 export async function enterAccount(page,name,url='/') {

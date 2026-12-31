@@ -7,15 +7,15 @@ test('real SSE fog frames decode across a mid-match join', { timeout: 45000 }, a
   const { origin, post } = await fixture(t), token = (await post('/session', {})).body.humanToken
   assert.equal((await post(`/play?token=${token}`, { vs: 'normal', minutes: 3, planets: 9, withAgent: false })).status, 200)
   const controllers = [], tasks = []
-  t.after(async () => { controllers.forEach(c => c.abort()); await Promise.all(tasks) })
+  t.after(async () => { controllers.forEach(c => { c.abort() }); await Promise.all(tasks) })
   const connect = async () => {
     const controller = new AbortController(); controllers.push(controller)
     const res = await fetch(`${origin}/stream?token=${token}`, { signal: controller.signal }); assert.equal(res.status, 200)
     const client = { mirror: createMirror(), bytes: 0, frames: 0, reset: false, error: null }, reader = res.body.getReader(), decoder = new TextDecoder()
     tasks.push((async () => { let buf = ''; try { while (true) {
       const { value, done } = await reader.read(); if (done) break
-      client.bytes += value.length; buf += decoder.decode(value, { stream: true }); let i
-      while ((i = buf.indexOf('\n\n')) >= 0) {
+      client.bytes += value.length; buf += decoder.decode(value, { stream: true })
+      for (let i = buf.indexOf('\n\n'); i >= 0; i = buf.indexOf('\n\n')) {
         const part = buf.slice(0, i); buf = buf.slice(i + 2)
         if (!part.startsWith('event: f\n')) continue
         const bytes = Buffer.from(part.split('\n').find(x => x.startsWith('data: ')).slice(6), 'base64')

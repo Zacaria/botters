@@ -28,7 +28,7 @@ async function one(seed, port) {
   let buf = '', result = null, edits = [], calls = { wait: 0, state: 0, set: 0, toggle: 0, call_human: 0, join: 0 }, lastToolAt = 0
   claude.stdout.on('data', d => {
     stream.write(d); buf += d
-    for (let nl; (nl = buf.indexOf('\n')) >= 0;) {
+    for (let nl = buf.indexOf('\n'); nl >= 0; nl = buf.indexOf('\n')) {
       const line = buf.slice(0, nl); buf = buf.slice(nl + 1)
       let e; try { e = JSON.parse(line) } catch { continue }
       if (e.type === 'result') result = e
@@ -59,7 +59,7 @@ async function one(seed, port) {
 
 const queue = seeds.slice(), rows = []
 await Promise.all(Array.from({ length: Math.min(parallel, seeds.length) }, async (_, k) => {
-  for (let seed; (seed = queue.shift()) !== undefined;) { rows.push(await one(seed, basePort + k)); }
+  for (let seed = queue.shift(); seed !== undefined; seed = queue.shift()) { rows.push(await one(seed, basePort + k)); }
 }))
 writeFileSync(`${out}/summary.json`, JSON.stringify(rows.sort((a, b) => a.seed - b.seed).map(r => ({ ...r, editLog: undefined })), null, 1))
 const w = rows.filter(r => r.winner === 'agent').length, cost = rows.reduce((a, r) => a + (r.cost || 0), 0)

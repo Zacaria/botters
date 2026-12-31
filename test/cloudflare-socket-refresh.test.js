@@ -21,7 +21,7 @@ function setup(t) {
   const old = { fixture: globalThis.fixture, WebSocketPair: globalThis.WebSocketPair, Response: globalThis.Response }
   t.after(() => Object.assign(globalThis, old))
   const socket = { listeners: {}, sent: [], closed: [], accept() {}, addEventListener(type, fn) { this.listeners[type] = fn }, send(value) { this.sent.push(value) }, close(code) { this.closed.push(code); this.listeners.close?.() } }
-  globalThis.WebSocketPair = class { constructor() { return [ {}, socket ] } }
+  globalThis.WebSocketPair = function () { return [ {}, socket ] }
   globalThis.Response = class { constructor(body, options) { Object.assign(this, options) } }
   const authority = { session: { match: 'match', side: 0 }, token: { role: 'human', liveCookieHash: 'cookie' }, expires: 100000 }
   let checks = 0

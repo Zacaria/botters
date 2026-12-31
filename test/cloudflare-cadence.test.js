@@ -34,7 +34,7 @@ test('workerd cadence: real 20 Hz match, two live readers, bounded local resourc
     r.webSocket.addEventListener('close',e=>closed.push(`reader ${i}: ${e.code} ${e.reason}`))
     r.webSocket.accept();sockets.push(r.webSocket)
   }
-  t.after(()=>sockets.forEach(s=>s.close()))
+  t.after(()=>sockets.forEach(s=>{s.close()}))
   const deadline=Date.now()+14000
   while(mirrors[0].tick===0 && Date.now()<deadline) await new Promise(r=>setTimeout(r,50))
   assert.ok(mirrors[0].tick>0,`Match did not advance after planning; closed: ${closed}`)

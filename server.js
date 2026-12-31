@@ -71,7 +71,7 @@ function startMatch(entries, req, waitingForAgent = false) { // entries[1] === n
     if (m.s.tick % TPS === 0) for (const p of m.players) diffEvents(m, p)
     if (m.s.tick % FRAME_EVERY === 0) for (const st of m.streams) send(st, m)
   }, 1000 / TPS)
-  for (const e of entries) e?.s.nextWaiters.splice(0).forEach(fn => fn()) // wake agents only once the match is complete
+  for (const e of entries) e?.s.nextWaiters.splice(0).forEach(fn => { fn() }) // wake agents only once the match is complete
   return m
 }
 
@@ -116,7 +116,7 @@ function emit(m, side, text) {
   const p = m.players[side]
   p.events.push({ seq: ++p.seq, t: Math.floor(m.s.tick / TPS), text })
   if (p.events.length > 200) p.events.shift()
-  p.waiters.splice(0).forEach(fn => fn())
+  p.waiters.splice(0).forEach(fn => { fn() })
 }
 const feed = (m, side, who, text) => { const p = m.players[side]; p.feed = [...p.feed, { t: Math.floor(m.s.tick / TPS), who, text }].slice(-12) }
 
@@ -282,7 +282,8 @@ const routes = {
     if (!text) return json(res, 400, { error: 'Message is empty.' })
     const p = m.players[side]; p.chatSent = (p.chatSent || []).filter(t => now - t < 5000)
     if (p.chatSent.length >= 3) return json(res, 429, { error: 'max 3 messages per 5 seconds' })
-    p.chatSent.push(now); m.chat = [...(m.chat || []), { n: (m.chatCount = (m.chatCount || 0) + 1), t: Math.floor(m.s.tick / TPS), side, text }].slice(-30)
+    p.chatSent.push(now); m.chatCount = (m.chatCount || 0) + 1
+    m.chat = [...(m.chat || []), { n: m.chatCount, t: Math.floor(m.s.tick / TPS), side, text }].slice(-30)
     json(res, 200, { ok: true })
   },
   'POST /say': async (req, res, q) => { // human message or ping to their agent

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { runtime, client, ORIGIN } from './helpers/cloudflare.js'
 
 test('each player keeps a place to watch the match, whatever the other opens', { timeout: 90000 }, async t => {
-  const { mf, mail } = await runtime(); const open = []; t.after(async () => { open.forEach(s => s.close()); await mf.dispose() })
+  const { mf, mail } = await runtime(); const open = []; t.after(async () => { open.forEach(s => { s.close() }); await mf.dispose() })
   const players = []
   for (const name of ['SeatOne', 'SeatTwo']) {
     const c = client(mf); await c.signUp(name)
