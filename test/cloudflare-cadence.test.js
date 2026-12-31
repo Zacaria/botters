@@ -22,7 +22,7 @@ test('workerd cadence: real 20 Hz match, two live readers, bounded local resourc
   const verify=new URL(mail[0].text.match(/http:\/\/[^\s]+/)[0]);await c.call('GET',verify.pathname+verify.search)
   const s=(await c.call('POST','/session',{})).body;await c.call('POST','/exchange',{ticket:s.liveTicket})
   await c.call('POST',`/play?token=${s.humanToken}`,{withAgent:false,vs:'normal',minutes:3,planets:40,planning:10})
-  const sockets=[], mirrors=[createMirror(),createMirror()], frames=[], second=[]; let collecting=false
+  const sockets=[], mirrors=[createMirror(),createMirror()], frames=[], second=[], closed=[]; let collecting=false
   for(let i=0;i<2;i++){
     const r=await mf.dispatchFetch(ORIGIN+`/socket?token=${s.humanToken}`,{headers:{upgrade:'websocket',origin:ORIGIN,cookie:[...c.cookies].map(([k,v])=>`${k}=${v}`).join('; ')}})
     assert.equal(r.status,101)
@@ -31,20 +31,21 @@ test('workerd cadence: real 20 Hz match, two live readers, bounded local resourc
       decodeFrame(new Uint8Array(e.data),mirrors[i])
       if(collecting) { if(i===0) frames.push({at:performance.now(),bytes:e.data.byteLength,tick:mirrors[i].tick}); else second.push(mirrors[i].tick) }
     })
+    r.webSocket.addEventListener('close',e=>closed.push(`reader ${i}: ${e.code} ${e.reason}`))
     r.webSocket.accept();sockets.push(r.webSocket)
   }
   t.after(()=>sockets.forEach(s=>s.close()))
   const deadline=Date.now()+14000
   while(mirrors[0].tick===0 && Date.now()<deadline) await new Promise(r=>setTimeout(r,50))
-  assert.ok(mirrors[0].tick>0,'Match did not advance after planning')
+  assert.ok(mirrors[0].tick>0,`Match did not advance after planning; closed: ${closed}`)
   collecting=true
   const before=await resources(),start=performance.now()
   await new Promise(r=>setTimeout(r,5000))
   collecting=false
   const elapsed=performance.now()-start,after=await resources(),hz=frames.length/(elapsed/1000)
   const gaps=frames.slice(1).map((f,i)=>f.at-frames[i].at).sort((a,b)=>a-b)
-  assert.ok(hz>=7&&hz<=12,`Observed ${hz} frames/s`)
-  assert.ok(second.length>=30,'Both real socket readers receive frames')
+  assert.ok(hz>=7&&hz<=12,`Observed ${hz} frames/s; closed: ${closed}`)
+  assert.ok(second.length>=30,`Both real socket readers receive frames; closed: ${closed}`)
   assert.ok(frames.at(-1).tick-frames[0].tick>=85,'Simulation remains 20 Hz, not frame-rate bound')
   assert.ok(after.workerdProcesses>0)
   const data=await db.prepare('SELECT count(*) AS records,sum(length(key)+length(value)) AS payloadBytes FROM game_records').first()

@@ -47,11 +47,11 @@ export class MatchRoom extends DurableObject {
       this.sockets.set(server, entry)
       const drop = () => { clearInterval(entry.watchdog); this.sockets.delete(server); if (!this.sockets.size) { clearTimeout(this.timer); this.timer = null } }
       server.addEventListener('close', drop); server.addEventListener('error', drop)
-      // Independent watchdog still fires when D1 or the game queue is stalled.
+      // Independent of the game queue. Rechecking well before the 1 s lease ends absorbs a slow D1 read or a stalled isolate.
       entry.watchdog = setInterval(() => {
         if (!this.sockets.has(server)) return drop()
         if (Date.now() >= entry.until) { server.close(4401, 'Access ended'); return drop() }
-        if (entry.refreshing || Date.now() - entry.checked < 500) return
+        if (entry.refreshing || Date.now() - entry.checked < 200) return
         entry.refreshing = true
         const started = Date.now()
         void bounded(authorize(this.env, entry.key, entry.cookieHash)).then(a => {
