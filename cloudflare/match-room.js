@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { createMirror, encodeFrame, boardKey } from '../wire.js'
 import { admission, gameHTTP, runGame, failure, json } from './http.js'
 import { authorize, hash } from './authority.js'
+import { D1Store } from './d1-store.js'
 
 const bounded = (work, ms = 750) => {
   let timer
@@ -47,23 +48,18 @@ export class MatchRoom extends DurableObject {
       this.sockets.set(server, entry)
       const drop = () => { clearInterval(entry.watchdog); this.sockets.delete(server); if (!this.sockets.size) { clearTimeout(this.timer); this.timer = null } }
       server.addEventListener('close', drop); server.addEventListener('error', drop)
-      // Independent watchdog still fires when D1 or the game queue is stalled.
-      let beat = Date.now()
+      // Independent of the game queue. Rechecking well before the 1 s lease ends absorbs a slow D1 read or a stalled isolate.
       entry.watchdog = setInterval(() => {
-        const lag = Date.now() - beat; beat = Date.now()
-        if (lag > 300) console.log('DIAG loop-lag', lag)
-        if (this.sockets.has(server) && Date.now() >= entry.until) console.log('DIAG lease-expired age', Date.now() - entry.checked, 'refreshing', !!entry.refreshing, 'lag', lag)
         if (!this.sockets.has(server)) return drop()
         if (Date.now() >= entry.until) { server.close(4401, 'Access ended'); return drop() }
         if (entry.refreshing || Date.now() - entry.checked < 200) return
         entry.refreshing = true
         const started = Date.now()
         void bounded(authorize(this.env, entry.key, entry.cookieHash)).then(a => {
-          if (Date.now() - started > 200) console.log('DIAG authorize-slow', Date.now() - started)
           if (!this.sockets.has(server)) return
           if (Date.now() >= entry.until || Date.now() >= a.expires || a.session.match !== entry.matchId || a.session.side !== entry.side) throw new Error('Access ended')
           entry.until = Math.min(started + 1000, a.expires); entry.checked = started
-        }).catch(e => { console.log('DIAG refresh-failed', e.message, Date.now() - started); if (this.sockets.has(server)) { server.close(4401, 'Access ended'); drop() } }).finally(() => { entry.refreshing = false })
+        }).catch(() => { if (this.sockets.has(server)) { server.close(4401, 'Access ended'); drop() } }).finally(() => { entry.refreshing = false })
       }, 100)
       // One full frame at a time per connection, at most one a second: repeats while it is pending are dropped.
       server.addEventListener('message', event => {
@@ -88,7 +84,6 @@ export class MatchRoom extends DurableObject {
   }
   sendAuthorized(socket, entry, data) {
     if (!this.sockets.has(socket)) return false
-    if (Date.now() >= entry.until) console.log('DIAG send-expired age', Date.now() - entry.checked)
     if (Date.now() >= entry.until) { socket.close(4401, 'Access ended'); this.sockets.delete(socket); clearInterval(entry.watchdog); return false }
     socket.send(data); return true
   }
@@ -105,9 +100,12 @@ export class MatchRoom extends DurableObject {
     if (!this.sockets.size) return
     try {
       const live = [...new Set([...this.sockets.values()].map(entry => entry.side))]
+      const store = new D1Store(this.env.DB), spent = this.spent ||= { n: 0, total: 0, get: 0, commit: 0, gets: 0, since: Date.now() }
+      for (const k of ['get', 'commit']) { const f = store[k].bind(store); store[k] = async (...a) => { const s = Date.now(); try { return await f(...a) } finally { spent[k] += Date.now() - s; if (k === 'get') spent.gets++ } } }
       const t0 = Date.now()
-      const data = await runGame(this.env, 'INTERNAL', '/tick', new URLSearchParams(), { id: this.matchId, live }, null, undefined, this.stateCache)
-      if (Date.now() - t0 > 200) console.log('DIAG frame-slow', Date.now() - t0, data?.tick)
+      const data = await runGame(this.env, 'INTERNAL', '/tick', new URLSearchParams(), { id: this.matchId, live }, null, store, this.stateCache)
+      spent.total += Date.now() - t0
+      if (++spent.n === 20) { console.log('DIAG frames20 wall', Date.now() - spent.since, 'run', spent.total, 'get', spent.get, 'gets', spent.gets, 'commit', spent.commit, 'tick', data?.tick); this.spent = null }
       for (const [socket, entry] of this.sockets) {
         if (!data) continue
         if (!this.sendAuthorized(socket, entry, encodeFrame(data.state, entry.side, entry.mirror))) continue
@@ -117,8 +115,7 @@ export class MatchRoom extends DurableObject {
           if (this.sendAuthorized(socket, entry, meta)) { entry.meta = meta; entry.metaAt = Date.now(); entry.board = key }
         }
       }
-    } catch (e) {
-      console.log('DIAG frame-failed', e.message)
+    } catch {
       for (const [socket, entry] of this.sockets) { clearInterval(entry.watchdog); socket.close(4503, 'Service unavailable') }
       this.sockets.clear()
     }

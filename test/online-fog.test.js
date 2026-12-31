@@ -78,7 +78,6 @@ test('workerd two-player fog frames decode and resync', { timeout: 90000 }, asyn
       const bytes = new Uint8Array(e.data); p.bytes += bytes.length
       try { if (bytes[0] & 1) p.resets++; decodeFrame(bytes, p.mirror) } catch (e) { p.error = e }
     })
-    p.ws.addEventListener('close', e => console.log('DIAG close player', players.indexOf(p), e.code, e.reason, p.mirror.tick))
     p.ws.accept(); t.after(() => p.ws.close())
   }
   const start = performance.now()

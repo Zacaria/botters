@@ -44,6 +44,15 @@ test('refresh proceeds while a serial job blocks frames', async t => {
   release(); await blocked
 })
 
+test('a 700 ms freeze of the isolate does not disconnect a player', async t => {
+  const { room, socket } = setup(t)
+  await connect(room)
+  for (let i = 0; i < 4; i++) { t.mock.timers.tick(100); await flush() }
+  t.mock.timers.setTime(Date.now() + 700)
+  t.mock.timers.tick(100); await flush()
+  assert.deepEqual(socket.closed, [])
+})
+
 test('one pending refresh cannot renew an expired lease or resurrect a socket', async t => {
   const { room, socket, authority } = setup(t)
   await connect(room)

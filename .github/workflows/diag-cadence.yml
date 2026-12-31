@@ -5,13 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  loop:
+  full:
     strategy:
       fail-fast: false
       matrix:
         runner: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -20,13 +20,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: echo "BOTTERS_BROWSER=$(node --input-type=module -e 'import { chromium } from "@playwright/test"; console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - run: npm run check
       - run: npm run build:worker
-      - name: Loop the two real-time tests
-        run: |
-          fails=0
-          for i in $(seq 1 16); do
-            node --test --test-concurrency=1 test/cloudflare-cadence.test.js test/online-fog.test.js > run.log 2>&1 || { fails=$((fails+1)); echo "=== iteration $i FAILED"; grep -E 'DIAG|Error|Observed|frames|lockstep' run.log | head -80; }
-            echo "iteration $i: $(grep -c DIAG run.log) DIAG lines"
-            grep DIAG run.log | head -15 || true
-          done
-          echo "failures: $fails/16"
+      - run: nproc && lscpu | grep 'Model name'
+      - run: npm test
+      - run: npm run test:browser
