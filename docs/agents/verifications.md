@@ -20,3 +20,8 @@
 
 - `scripts/agent-value/`: roundrobin, control, lookahead, then `agent-bench.mjs` (`BOTTERS_SEED`, `BOTTERS_HOUSE_GAMBITS`). Gzip stream transcripts before committing.
 - Per 5-min match: Sonnet ~$2.3, Haiku ~$0.5.
+
+## CI timing failures
+
+- Low frame rate, long gaps between frames or lockstep timeouts in CI: check where the emulator's D1 files are. The workflow sets `TMPDIR=/dev/shm` because SQLite writes on the runner disk froze workerd for up to 0.9 s.
+- The cadence test names socket close codes in its failure message; 4401 means the one-second access lease expired.
