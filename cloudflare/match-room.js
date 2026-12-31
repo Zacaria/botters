@@ -45,10 +45,21 @@ export class MatchRoom extends DurableObject {
       server.accept()
       const entry = { key: `token:${hash(new URL(request.url).searchParams.get('token') || '')}`, cookieHash: admitted.token.liveCookieHash, side: admitted.session.side, until: Math.min(Date.now() + 1000, admitted.expires), checked: Date.now(), matchId: admitted.session.match, mirror: createMirror() }
       this.sockets.set(server, entry)
-      const drop = () => { this.sockets.delete(server); if (!this.sockets.size) { clearTimeout(this.timer); this.timer = null } }
+      const drop = () => { clearInterval(entry.watchdog); this.sockets.delete(server); if (!this.sockets.size) { clearTimeout(this.timer); this.timer = null } }
       server.addEventListener('close', drop); server.addEventListener('error', drop)
       // Independent watchdog still fires when D1 or the game queue is stalled.
-      entry.watchdog = setInterval(() => { if (!this.sockets.has(server)) return clearInterval(entry.watchdog); if (Date.now() >= entry.until) { server.close(4401, 'Access ended'); drop(); clearInterval(entry.watchdog) } }, 100)
+      entry.watchdog = setInterval(() => {
+        if (!this.sockets.has(server)) return drop()
+        if (Date.now() >= entry.until) { server.close(4401, 'Access ended'); return drop() }
+        if (entry.refreshing || Date.now() - entry.checked < 500) return
+        entry.refreshing = true
+        const started = Date.now()
+        void bounded(authorize(this.env, entry.key, entry.cookieHash)).then(a => {
+          if (!this.sockets.has(server)) return
+          if (Date.now() >= entry.until || Date.now() >= a.expires || a.session.match !== entry.matchId || a.session.side !== entry.side) throw new Error('Access ended')
+          entry.until = Math.min(started + 1000, a.expires); entry.checked = started
+        }).catch(() => { if (this.sockets.has(server)) { server.close(4401, 'Access ended'); drop() } }).finally(() => { entry.refreshing = false })
+      }, 100)
       // One full frame at a time per connection, at most one a second: repeats while it is pending are dropped.
       server.addEventListener('message', event => {
         if (entry.resync || Date.now() - (entry.resyncAt || 0) < 1000 || typeof event.data !== 'string' || event.data.length > 64) return
@@ -64,9 +75,16 @@ export class MatchRoom extends DurableObject {
   async sendFrame(socket, entry) {
     const data = await runGame(this.env, 'INTERNAL', '/tick', new URLSearchParams(), { id: entry.matchId }, null, undefined, this.stateCache)
     if (!data || !this.sockets.has(socket)) return
-    socket.send(encodeFrame(data.state, entry.side, entry.mirror))
+    if (!this.sendAuthorized(socket, entry, encodeFrame(data.state, entry.side, entry.mirror))) return
     const meta = { t: 'meta', ...data.frames[entry.side] }
-    socket.send(JSON.stringify(meta)); entry.meta = JSON.stringify(meta); entry.metaAt = Date.now(); entry.board = boardKey(meta.board)
+    const text = JSON.stringify(meta)
+    if (!this.sendAuthorized(socket, entry, text)) return
+    entry.meta = text; entry.metaAt = Date.now(); entry.board = boardKey(meta.board)
+  }
+  sendAuthorized(socket, entry, data) {
+    if (!this.sockets.has(socket)) return false
+    if (Date.now() >= entry.until) { socket.close(4401, 'Access ended'); this.sockets.delete(socket); clearInterval(entry.watchdog); return false }
+    socket.send(data); return true
   }
   schedule() {
     if (this.timer || !this.sockets.size) return
@@ -78,28 +96,17 @@ export class MatchRoom extends DurableObject {
     }, delay)
   }
   async frame() {
-    // Admission is refreshed separately for each socket; a failure closes only its connection.
-    await Promise.all([...this.sockets].map(async ([socket, entry]) => {
-      if (Date.now() - entry.checked < 500) return
-      const started = Date.now()
-      try {
-        const a = await bounded(authorize(this.env, entry.key, entry.cookieHash))
-        if (a.session.match !== entry.matchId || a.session.side !== entry.side) throw new Error('Match changed')
-        entry.until = Math.min(started + 1000, a.expires); entry.checked = started
-      } catch { socket.close(4401, 'Access ended'); this.sockets.delete(socket); clearInterval(entry.watchdog) }
-    }))
     if (!this.sockets.size) return
     try {
       const live = [...new Set([...this.sockets.values()].map(entry => entry.side))]
       const data = await runGame(this.env, 'INTERNAL', '/tick', new URLSearchParams(), { id: this.matchId, live }, null, undefined, this.stateCache)
       for (const [socket, entry] of this.sockets) {
-        if (Date.now() >= entry.until) { socket.close(4401, 'Access ended'); this.sockets.delete(socket); continue }
         if (!data) continue
-        socket.send(encodeFrame(data.state, entry.side, entry.mirror))
+        if (!this.sendAuthorized(socket, entry, encodeFrame(data.state, entry.side, entry.mirror))) continue
         const meta = JSON.stringify({ t: 'meta', ...data.frames[entry.side] })
         const key = boardKey(data.frames[entry.side].board)
         if (key !== entry.board || data.frames[entry.side].result || (meta !== entry.meta && Date.now() - entry.metaAt >= 1000)) {
-          socket.send(meta); entry.meta = meta; entry.metaAt = Date.now(); entry.board = key
+          if (this.sendAuthorized(socket, entry, meta)) { entry.meta = meta; entry.metaAt = Date.now(); entry.board = key }
         }
       }
     } catch {
