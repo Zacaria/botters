@@ -3,9 +3,7 @@
   "name": "botters-play",
   "main": ".cache/cloudflare/worker.js",
   "compatibility_date": "2026-11-08",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
+  "compatibility_flags": ["nodejs_compat"],
   "no_bundle": true,
   "build": {
     "command": "npm run build && node scripts/build-cloudflare.js"
@@ -13,9 +11,7 @@
   "rules": [
     {
       "type": "CompiledWasm",
-      "globs": [
-        "**/*.wasm"
-      ],
+      "globs": ["**/*.wasm"],
       "fallthrough": true
     }
   ],
@@ -41,9 +37,7 @@
   "send_email": [
     {
       "name": "EMAIL",
-      "allowed_sender_addresses": [
-        "botters@mail.havesomecode.io"
-      ]
+      "allowed_sender_addresses": ["botters@mail.havesomecode.io"]
     }
   ],
   "d1_databases": [
@@ -69,16 +63,11 @@
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": [
-        "MatchRoom",
-        "AgentGateway"
-      ]
+      "new_sqlite_classes": ["MatchRoom", "AgentGateway"]
     }
   ],
   "triggers": {
-    "crons": [
-      "*/10 * * * *"
-    ]
+    "crons": ["*/10 * * * *"]
   },
   "observability": {
     "enabled": false

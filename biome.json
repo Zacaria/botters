@@ -2,7 +2,22 @@
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": { "includes": ["**"] },
-  "formatter": { "enabled": false },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 100,
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!docs/agent-value/raw/**/*.json",
+      "!docs/agent-value/league-2026-11-26/*.json",
+      "!docs/contributions/*.json",
+      "!test/fixtures/sim-golden.json",
+      "!test/fixtures/sim-natural.json"
+    ]
+  },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "html": { "formatter": { "enabled": false } },
   "assist": { "enabled": false },
   "overrides": [
     {
