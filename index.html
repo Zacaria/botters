@@ -28,14 +28,23 @@
   input, textarea, select { font: inherit; box-sizing: border-box; padding: 5px; background: #000; color: #ddd; border: 1px solid #333 }
   textarea { width: 100%; height: 92px; resize: vertical } input.wide { width: 100% }
   .you { color: #ff2e88 } .foe { color: #5b8cff } .agent { color: #9fe8c0 } .dim { color: #6a6a7a } .warn { color: #ffd400 }
+  .choice { display: flex; gap: 8px; margin-top: 8px } .choice button { flex: 1; margin: 0; padding: 10px 4px; border-radius: 8px }
+  .wrap { max-width: 980px; margin: 40px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
+  .card { background: #08080bcc; border: 1px solid #1c1c24; padding: 14px 16px }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 } .row > b { width: 110px; color: #ddd; font-weight: normal }
+  .ed { display: grid; grid-template-columns: 16px minmax(150px, 1fr) 50px 70px 18px 18px 18px; gap: 3px; align-items: center; margin-bottom: 3px }
+  .ed select, .ed input { padding: 2px; font-size: 12px; width: 100% } .ed button { margin: 0; padding: 0 4px }
+  .help { font-size: 12px; color: #6a6a7a; margin: 2px 0 6px }
+  /* biome-ignore lint/complexity/noImportantStyles: `hidden` must win over every `display` set by an id or a class */
+  [hidden] { display: none !important }
+  .policy-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0 24px; font-size: 12px }
+  #connection { position: fixed; left: 14px; bottom: 12px; padding: 8px 12px; background: #332900; color: #ffd400; z-index: 5 }
+  #game aside { bottom: var(--feedback-reserve) }
   #game.camp-right aside { left: auto; right: 0; border-right: 0; border-left: 1px solid #1c1c24 }
   /* The feedback bubble sits 76px above the bottom and is about 87px tall. */
   #game { --feedback-reserve: 176px }
-  #game aside { bottom: var(--feedback-reserve) }
   #game #hud, #game #connection { left: 414px }
   #game.camp-right #hud, #game.camp-right #connection { left: 14px }
-  #game #big { left: 400px; right: 0 }
-  #game.camp-right #big { left: 0; right: 400px }
   aside > * { flex-shrink: 0 }
   #battalions { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 }
   #battalions button { margin: 0; padding: 5px 7px }
@@ -52,6 +61,8 @@
   #big { position: fixed; left: 0; right: 400px; top: 30%; text-align: center; font-size: 38px; color: #fff; text-shadow: 0 0 12px #000; pointer-events: none }
   #big .box { display: inline-block; pointer-events: auto; background: #08080bee; border: 1px solid #333; padding: 18px 28px; font-size: 15px; line-height: 1.9; margin-top: 12px; text-align: left }
   #big:has(#copyResult) { z-index: 1; bottom: 12px; overflow: auto }
+  #game #big { left: 400px; right: 0 }
+  #game.camp-right #big { left: 0; right: 400px }
   #big:has(#copyResult) .box { box-sizing: border-box; max-width: calc(100vw - 24px) }
   @media (max-width: 740px) { #big:has(#copyResult) { right: 0; top: 12px } }
   #toast { min-height: 1.5em; margin-top: 6px }
@@ -60,40 +71,31 @@
   .hero { box-sizing: border-box; width: min(440px, calc(100% - 24px)); margin: 9vh auto 18px; padding: 30px 28px 18px; text-align: center; background: #08080bb0; border: 1px solid #24242e; border-radius: 16px; backdrop-filter: blur(3px) }
   .hero h1 { font-size: 46px; letter-spacing: 8px }
   .hero .tag { color: #e4e4ec; font: 17px/1.45 system-ui, sans-serif; margin: 8px 0 24px }
-  .choice { display: flex; gap: 8px; margin-top: 8px } .choice button { flex: 1; margin: 0; padding: 10px 4px; border-radius: 8px }
-  #lobby #play:not(:disabled):hover { box-shadow: 0 0 44px #ff2e88aa }
   #guidedHouseOption { display: block; cursor: pointer } #guidedHouse { accent-color: #ff2e88 } #lobby #lobbyMsg:empty { display: none }
   #lobby #quick, #lobby #play { display: block; width: 100%; margin: 18px 0 10px; padding: 16px; border-radius: 10px; font-size: 22px; letter-spacing: 4px; box-shadow: 0 0 32px #ff2e8866 }
   #lobby #online .row { justify-content: center } #lobby #joinCode { width: 8em }
   #lobby.online #play { background: #1a1a22; color: #ddd; border-color: #444; font-size: 15px; letter-spacing: 1px; padding: 10px; margin: 10px 0; box-shadow: none }
+  #lobby #play:not(:disabled):hover { box-shadow: 0 0 44px #ff2e88aa }
+  #online { margin-top: 16px } #roomPanel { border-color: #5b8cff; margin-top: 16px }
   #practiceTitle { margin: 22px 0 0; font-size: 13px; color: #8a8a96 } #lobby #roomPanel { margin: 0 0 12px; text-align: left; overflow-wrap: anywhere }
   details.more { text-align: left; border-top: 1px solid #1c1c24; padding: 10px 0 } details.more > summary { cursor: pointer; color: #ddd }
   details.more[open] > summary { margin-bottom: 8px } details.more li { margin-bottom: 6px } details.more :focus-visible { outline: 2px solid #ff2e88; outline-offset: 2px }
   #accountControls { justify-content: flex-end; padding: 8px 16px 0 } #lobby #pairApproval { max-width: 440px; margin: 16px auto 0 }
   #lobby .policy-links { justify-content: center }
   @media (orientation: portrait) { #lobby .hero { margin-top: 20vh } } /* portrait backdrop: pink army above the card, blue below */
-  .wrap { max-width: 980px; margin: 40px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
-  .card { background: #08080bcc; border: 1px solid #1c1c24; padding: 14px 16px }
-  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 } .row > b { width: 110px; color: #ddd; font-weight: normal }
-  .ed { display: grid; grid-template-columns: 16px minmax(150px, 1fr) 50px 70px 18px 18px 18px; gap: 3px; align-items: center; margin-bottom: 3px }
-  .ed select, .ed input { padding: 2px; font-size: 12px; width: 100% } .ed button { margin: 0; padding: 0 4px }
-  .help { font-size: 12px; color: #6a6a7a; margin: 2px 0 6px } [hidden] { display: none !important }
   table { border-collapse: collapse; width: 100% } td { padding: 2px 6px 2px 0 }
-  #connection { position: fixed; left: 14px; bottom: 12px; padding: 8px 12px; background: #332900; color: #ffd400; z-index: 5 }
-  #online { margin-top: 16px } #roomPanel { border-color: #5b8cff; margin-top: 16px }
   #roomCode { font-size: 24px; letter-spacing: 4px; color: #fff }
-  .policy-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0 24px; font-size: 12px }
   .policy-links a:focus-visible { outline: 2px solid #ff2e88; outline-offset: 4px }
   #start .wrap > * { min-width: 0 }
   #start { line-height: 1.6; scroll-behavior: auto }
   #start h2 { color: #fff; font-size: 19px; line-height: 1.35; margin: 0 0 12px }
   #start .paths { display: flex; flex-wrap: wrap; gap: 12px 24px }
-  #start a:focus-visible, #start summary:focus-visible, #start video:focus-visible { outline: 2px solid #ff2e88; outline-offset: 4px }
   #start :target { scroll-margin-top: 16px }
   #start figure { margin: 20px 0 12px }
   #start video { display: block; width: 100%; height: auto; background: #000 }
   #start figcaption { margin-top: 10px }
   #start summary { cursor: pointer; color: #9fe8c0 }
+  #start a:focus-visible, #start summary:focus-visible, #start video:focus-visible { outline: 2px solid #ff2e88; outline-offset: 4px }
   #start li { margin-bottom: 8px }
   #authForm label { display: grid; gap: 6px; text-align: left }
   #authPanel h2 { font-size: 15px; margin: 0 0 10px } #googleLogin, #emailLogin, #authSubmit { width: 100%; margin: 10px 0 0 }
@@ -109,9 +111,9 @@
     .wrap { grid-template-columns: 1fr; margin: 20px auto }
     #game aside, #game.camp-right aside { left: 0; right: 0; top: 50vh; bottom: var(--feedback-reserve); width: 100%; padding-bottom: 10px; border: 1px solid #1c1c24; border-width: 1px 0 }
     #game #hud, #game.camp-right #hud, #game #connection, #game.camp-right #connection { left: 14px }
+    #big { right: 0; top: 12px }
     #game #big, #game.camp-right #big { left: 0; right: 0; top: 100px; font-size: 26px }
     #game #big:has(#copyResult), #game.camp-right #big:has(#copyResult) { top: 100px }
-    #big { right: 0; top: 12px }
   }
 </style>
 

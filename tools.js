@@ -102,8 +102,6 @@ export async function createBottersTools({
     inMatch: false,
     matchId: null,
   };
-  const rule = (r) =>
-    `${r.on === false ? '(off) ' : ''}IF ${r.if}${r.p !== undefined ? `(${r.p})` : ''} → ${r.then}`;
   const brief = (v, startsIn) => ({ ...v, ...(startsIn > 0 && { startsIn }) });
 
   const mcp = new McpServer({ name: 'botters', version: '0.2.0' });

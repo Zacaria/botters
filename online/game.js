@@ -7,7 +7,6 @@ import {
   step,
   view,
   rules,
-  describe,
   changes,
   matchOptions,
   OPTIONS,
@@ -192,8 +191,7 @@ export class OnlineGame {
           if (grant?.role === 'agent') {
             const owner = await tx.get(`session:${grant.id}`);
             if (
-              !owner ||
-              !owner.agentGranted ||
+              !owner?.agentGranted ||
               owner.agentVersion !== grant.version ||
               grant.expires <= now
             )
@@ -670,7 +668,7 @@ export class OnlineGame {
         };
         const roomInfo = async (idx) => {
           const room = idx.rooms[s.room];
-          if (!room || !room.members.includes(s.id)) {
+          if (!room?.members.includes(s.id)) {
             s.room = null;
             return null;
           }
@@ -843,7 +841,7 @@ export class OnlineGame {
             return await roomInfo(idx);
           }
           const room = idx.rooms[s.room];
-          if (!room || !room.members.includes(s.id)) fail(404, 'Room not found.');
+          if (!room?.members.includes(s.id)) fail(404, 'Room not found.');
           room.updated = now;
           if (path === '/rooms/player') {
             s.roomPrefs = parsePlay(body);

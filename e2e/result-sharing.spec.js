@@ -191,7 +191,7 @@ test('room result and changed-settings rematch never copy the previous report or
     // Keep a failed copy pending across a real new match, to catch stale async UI writes.
     await page.evaluate(() => {
       navigator.clipboard.writeText = () =>
-        new Promise((resolve, reject) => {
+        new Promise((_resolve, reject) => {
           window.rejectOldCopy = reject;
         });
     });

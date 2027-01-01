@@ -12,7 +12,7 @@ Examples: `feat: add a rematch button`, `fix(online): keep the room open after a
 
 ## Checks
 
-Every pull request checks its title, every commit message, the code and its formatting (Biome for JavaScript, CSS and HTML, Ruff for Python), the workflows (actionlint) and the tests. HTML and Markdown are not reformatted.
+Every pull request checks its title, every commit message, the code and its formatting (Biome for JavaScript, CSS and HTML, Ruff for Python), the workflows (actionlint) and the tests. Everything except the title runs again on each push to `master`. A Biome warning fails the check. HTML and Markdown are not reformatted.
 
 Format the code:
 
@@ -24,7 +24,7 @@ uvx ruff@0.17.8 format .         # needs uv: https://docs.astral.sh/uv/
 Run the same checks locally:
 
 ```sh
-npx --yes @biomejs/biome@2.6.12 ci .
+npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
 uvx ruff@0.17.8 check .
 uvx ruff@0.17.8 format --check .
 uvx --from actionlint-py==1.7.12.25 actionlint
@@ -35,7 +35,7 @@ npm run test:browser
 
 The browser tests use Brave at `/usr/bin/brave-browser`; set `BOTTERS_BROWSER` to use another Chromium.
 
-Optional: install [lefthook](https://lefthook.dev/) and run `lefthook install` once to format and lint on commit and check again on push.
+Optional: install [lefthook](https://lefthook.dev/) and run `lefthook install` once to format and lint the staged files on commit, and run the full lint, format and workflow checks on push.
 
 ## Releases
 
