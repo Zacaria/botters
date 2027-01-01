@@ -162,8 +162,7 @@ export async function oauthHTTP(env, request) {
   if (p === '/authorize' && request.method === 'GET') {
     const c = JSON.parse((await store.get(`oauth:client:${data.client_id}`)) || 'null');
     if (
-      !c ||
-      !c.redirect_uris.includes(data.redirect_uri) ||
+      !c?.redirect_uris.includes(data.redirect_uri) ||
       data.resource !== resource(env) ||
       data.scope !== scope ||
       data.response_type !== 'code' ||

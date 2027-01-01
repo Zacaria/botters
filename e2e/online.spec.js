@@ -40,8 +40,6 @@ test('agent play opens ChatGPT with a prepared prompt and waits for the agent', 
 
 test('a new player sees agent play after connecting without changing preferences', async ({
   page,
-  context,
-  baseURL,
 }) => {
   await enterAccount(page, 'New agent player');
   await page.evaluate(() => localStorage.removeItem('botters.prefs'));

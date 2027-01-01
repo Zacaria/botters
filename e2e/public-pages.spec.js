@@ -22,7 +22,6 @@ test('public homepage and both policies work without JavaScript or a session', a
 
 test('policy routes return their documents and remain readable on a narrow screen', async ({
   page,
-  request,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [route, heading] of [

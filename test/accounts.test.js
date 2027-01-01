@@ -84,7 +84,7 @@ test('account history and room membership survive reconnect; self matchmaking an
 });
 
 test('verified Elo keys survive renames, exclude the house and cannot be claimed by display-name collisions', async () => {
-  const { request, advance } = harness();
+  const { request } = harness();
   const a = await request(alice, 'POST', '/session'),
     b = await request(bob, 'POST', '/session');
   const opts = { vs: 'player', minutes: 3, planning: 10, withAgent: false };

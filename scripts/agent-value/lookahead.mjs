@@ -7,7 +7,6 @@ import { writeFileSync } from 'node:fs';
 import {
   createMatch,
   applyInput,
-  step,
   snapshot,
   restore,
   advanceTo,

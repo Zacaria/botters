@@ -4,8 +4,6 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { OnlineGame } from '../online/game.js';
-import { MemoryStore } from '../online/store.js';
 
 const removed = /locust|carapace|spore|morph|cocoon|swarm|2v2|ffa4|ffa6/i;
 const modes = ['1v1'];

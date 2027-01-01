@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { runtime, client, ORIGIN } from './helpers/cloudflare.js';
 import { runGame } from '../cloudflare/http.js';
-const digest = (s) => createHash('sha256').update(s).digest('hex');
 async function account(mf, mail, name) {
   const c = client(mf),
     signup = await c.signUp(name);

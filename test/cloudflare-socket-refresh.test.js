@@ -60,11 +60,12 @@ function setup(t) {
       this.listeners.close?.();
     },
   };
+  // biome-ignore lint/complexity/useArrowFunction: the room calls it with `new`, which an arrow function rejects
   globalThis.WebSocketPair = function () {
     return [{}, socket];
   };
   globalThis.Response = class {
-    constructor(body, options) {
+    constructor(_body, options) {
       Object.assign(this, options);
     }
   };

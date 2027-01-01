@@ -11,7 +11,6 @@ import {
   step,
   view,
   rules,
-  describe,
   changes,
   matchOptions,
   OPTIONS,
@@ -88,8 +87,10 @@ function play(s, req, human = false) {
     if (!r.ok) return r;
   }
   s.notice = null;
-  if (req.vs !== 'player')
-    return (startMatch([{ s, req }, null], req, human && req.withAgent), { ok: true });
+  if (req.vs !== 'player') {
+    startMatch([{ s, req }, null], req, human && req.withAgent);
+    return { ok: true };
+  }
   if (waiting && waiting.s !== s && waiting.s.queued) {
     const a = waiting;
     waiting = null;
@@ -389,7 +390,7 @@ const auth = (q, role) => {
 };
 const page =
   (file, vars = {}) =>
-  (req, res) => {
+  (_req, res) => {
     res.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript' : 'text/html' });
     res.end(
       Object.entries(vars).reduce(
@@ -412,7 +413,7 @@ const routes = {
     if (b.setup) s.agentSeen = Date.now();
     json(res, 200, { agentToken: s.agentToken, humanToken: s.humanToken, lobby: lobbyUrl(s) });
   },
-  'GET /lobby': (req, res, q) => {
+  'GET /lobby': (_req, res, q) => {
     const a = auth(q, 'human');
     if (!a) return json(res, 401, { error: 'unknown lobby (the server restarted?)' });
     const s = a.s;
@@ -454,7 +455,7 @@ const routes = {
       r = play(a.s, parsePlay(b), a.role === 'human' && b.withAgent === true);
     json(res, r.ok ? 200 : 400, r);
   },
-  'POST /cancel': (req, res, q) => {
+  'POST /cancel': (_req, res, q) => {
     const a = auth(q, 'human');
     if (!a) return json(res, 401, { error: 'bad token' });
     if (waiting?.s === a.s) waiting = null;
@@ -462,7 +463,7 @@ const routes = {
     if (a.s.match?.waitingForAgent) cancelMatch(a.s.match, 'Match cancelled.');
     json(res, 200, { ok: true });
   },
-  'POST /start-without-agent': (req, res, q) => {
+  'POST /start-without-agent': (_req, res, q) => {
     const a = auth(q, 'human'),
       m = a?.s.match;
     if (!a) return json(res, 401, { error: 'bad token' });
@@ -473,7 +474,7 @@ const routes = {
     m.players[a.s.side].setup = 'no agent';
     json(res, 200, { ok: true });
   },
-  'GET /next': (req, res, q) => {
+  'GET /next': (_req, res, q) => {
     // agent: long-poll until its human starts a match
     const a = auth(q, 'agent');
     if (!a) return json(res, 401, { error: 'unknown session (the server restarted?)' });
@@ -500,16 +501,16 @@ const routes = {
     };
     s.nextWaiters.push(fn);
   },
-  'GET /rules': (req, res) =>
+  'GET /rules': (_req, res) =>
     json(res, 200, { map: { W, H }, maxGambits: MAX_GAMBITS, ...rules() }),
-  'GET /state': (req, res, q) => {
+  'GET /state': (_req, res, q) => {
     const a = auth(q);
     if (!a?.s.match) return json(res, a ? 409 : 401, { error: a ? 'not in a match' : 'bad token' });
     const result = frame(a.s.match, a.s.side);
     if (a.role === 'agent') delete result.chat;
     json(res, 200, result);
   },
-  'GET /events': (req, res, q) => {
+  'GET /events': (_req, res, q) => {
     // agent: long-poll for events after `since`
     const a = auth(q, 'agent');
     if (!a) return json(res, 401, { error: 'bad token' });
@@ -662,7 +663,7 @@ const routes = {
     if (a.s.match !== m || (b.matchId !== undefined && b.matchId !== m.id) || m.s.ended)
       return json(res, 409, { error: 'match is no longer active' });
     const p = m.players[a.s.side];
-    p.calls = p.calls.filter((c, i) => i !== b.index);
+    p.calls = p.calls.filter((_c, i) => i !== b.index);
     json(res, 200, { ok: true });
   },
   'POST /chat': async (req, res, q) => {
@@ -715,7 +716,7 @@ const routes = {
     m.streams.add(st);
     req.on('close', () => m.streams.delete(st));
   },
-  'GET /leaderboard': (req, res) => json(res, 200, leaderboard()),
+  'GET /leaderboard': (_req, res) => json(res, 200, leaderboard()),
   'GET /': page('index.html'),
   'GET /sim.js': page('sim.js'),
   'GET /wire.js': page('wire.js'),
